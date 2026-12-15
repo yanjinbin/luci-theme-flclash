@@ -155,7 +155,10 @@
 			modeBtns.forEach(function (b) {
 				b.addEventListener('click', function () {
 					meta.content = b.dataset.scheme;
-					try { localStorage.setItem(SCHEME_KEY, b.dataset.scheme); } catch (e) {}
+					try {
+						localStorage.setItem(SCHEME_KEY, b.dataset.scheme);
+						localStorage.setItem('vantage.theme.own', b.dataset.scheme);
+					} catch (e) {}
 					syncMode();
 				});
 			});

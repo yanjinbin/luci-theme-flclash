@@ -1,12 +1,29 @@
-			</main>
-
-			<footer class="fl-footer">
-				<span>{{ version.distname }} {{ version.distversion }} ({{ version.distrevision }})</span>
-				<span>luci-theme-flclash · Material You + Apple Motion</span>
-			</footer>
-		</div>
+{#
+ FlClash theme - footer (1:1 Vantage console shell).
+-#}
+{% if (blank_page): %}
+</div>
+{% else %}
+		</main>
+{%
+	const dist_ver = match(version.distversion ?? '', /^[0-9A-Za-z][0-9A-Za-z.+-]*/);
+	const luci_name = match(version.luciname ?? '', /^[A-Za-z][A-Za-z0-9]*/);
+	const luci_ver = match(version.luciversion ?? '', /[0-9]+\.[0-9]+/);
+-%}
+		<footer class="vt-foot">
+{% if (ctx.authsession): %}
+			<span>{{ entityencode(version.distname ?? 'OpenWrt', true) }}{{ dist_ver ? ' ' + entityencode(dist_ver[0], true) : '' }}</span>
+			<span class="vt-foot-sep" aria-hidden="true">·</span>
+			<span>{{ entityencode(luci_name ? luci_name[0] : 'LuCI', true) }}{{ luci_ver ? ' ' + entityencode(luci_ver[0], true) : '' }}</span>
+			<span class="vt-foot-sep" aria-hidden="true">·</span>
+			<span>FlClash</span>
+{% endif %}
+		</footer>
 	</div>
-
-	<script>L.require('menu-flclash');</script>
+</div>
+{% endif %}
+{% if (ctx.authsession && !blank_page): %}
+<script>L.require('menu-flclash');</script>
+{% endif %}
 </body>
 </html>

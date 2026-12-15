@@ -32,6 +32,8 @@ cp -R "$ROOT/luci-theme-flclash/htdocs/luci-static/flclash/." \
   "$THEME_STAGE/www/luci-static/flclash/"
 cp "$ROOT/luci-theme-flclash/htdocs/luci-static/resources/menu-flclash.js" \
   "$THEME_STAGE/www/luci-static/resources/menu-flclash.js"
+cp -R "$ROOT/luci-theme-flclash/htdocs/luci-static/resources/flclash-theme" \
+  "$THEME_STAGE/www/luci-static/resources/"
 cp "$ROOT/luci-theme-flclash/ucode/template/themes/flclash/"*.ut \
   "$THEME_STAGE/usr/share/ucode/luci/template/themes/flclash/"
 install -m 0755 \
