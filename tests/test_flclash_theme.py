@@ -70,6 +70,15 @@ class FlClashThemeAndAppTests(unittest.TestCase):
         self.assertIn("luci-app-flclash", acl)
         self.assertIn("luci.flclash", acl["luci-app-flclash"]["read"]["ubus"])
 
+    def test_clients_prefer_reachable_neighbor_ip_over_stale_hints(self):
+        rpcd = (APP / "root/usr/libexec/rpcd/luci.flclash").read_text()
+        self.assertIn("function neighStateRank(state)", rpcd)
+        self.assertIn("neighStateRank(state) >= neighStateRank(prev.state)", rpcd)
+
+        dashboard = (APP / "htdocs/luci-static/resources/view/flclash/dashboard.js").read_text()
+        self.assertIn("ip: (active && nb.ip) ? nb.ip : (l.ipaddr || nb.ip || ''),", dashboard)
+        self.assertIn("var ip = nb.ip || (h.ipaddrs && h.ipaddrs[0]) || '';", dashboard)
+
 
 if __name__ == "__main__":
     unittest.main()

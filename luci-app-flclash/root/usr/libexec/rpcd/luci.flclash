@@ -220,6 +220,14 @@ function checkTailscale() {
 	};
 }
 
+function neighStateRank(state) {
+	if (match(state, /REACHABLE/)) return 4;
+	if (match(state, /DELAY|PROBE/)) return 3;
+	if (match(state, /PERMANENT/)) return 2;
+	if (match(state, /STALE/)) return 1;
+	return 0;
+}
+
 function readNeighbors() {
 	let p = popen('ip -4 neigh show 2>/dev/null', 'r');
 	let out = {};
@@ -230,11 +238,15 @@ function readNeighbors() {
 		let m = match(line, /^(\S+)\s+dev\s+(\S+)\s+lladdr\s+(\S+)\s+(.+)$/);
 		if (!m) continue;
 		let mac = uc(m[3]);
-		out[mac] = {
-			ip: m[1],
-			dev: m[2],
-			state: trim(m[4])
-		};
+		let state = trim(m[4]);
+		let prev = out[mac];
+		if (!prev || neighStateRank(state) >= neighStateRank(prev.state)) {
+			out[mac] = {
+				ip: m[1],
+				dev: m[2],
+				state: state
+			};
+		}
 	}
 	return out;
 }

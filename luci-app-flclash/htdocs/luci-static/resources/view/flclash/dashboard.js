@@ -387,7 +387,7 @@ return view.extend({
 			list.push({
 				mac: mac,
 				hostname: l.hostname || '',
-				ip: l.ipaddr || nb.ip || '',
+				ip: (active && nb.ip) ? nb.ip : (l.ipaddr || nb.ip || ''),
 				vendor: l.vendor || '',
 				conn: l.conn || 'Wired',
 				band: l.band || '',
@@ -404,10 +404,10 @@ return view.extend({
 			var mac = macKey.toUpperCase();
 			if (seen[mac]) return;
 			var h = hints[macKey] || {};
-			var ip = (h.ipaddrs && h.ipaddrs[0]) || (neigh[mac] && neigh[mac].ip) || '';
+			var nb = neigh[mac] || {};
+			var ip = nb.ip || (h.ipaddrs && h.ipaddrs[0]) || '';
 			// Skip link-local-only entries (no IPv4) and the router's own address.
 			if (!ip || ownIps[ip]) return;
-			var nb = neigh[mac] || {};
 			var active = /REACHABLE|DELAY|PROBE/i.test(nb.state || '');
 			list.push({
 				mac: mac,
