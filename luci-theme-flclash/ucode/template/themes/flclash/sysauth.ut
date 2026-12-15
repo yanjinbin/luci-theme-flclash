@@ -29,9 +29,9 @@
 	</script>
 	<title>{{ hostname }} - 登录</title>
 	<link rel="icon" href="{{ media }}/logo.svg" type="image/svg+xml">
-	<link rel="stylesheet" href="{{ media }}/login.css?v=0.3.0">
+	<link rel="stylesheet" href="{{ media }}/login.css?v=0.3.1">
 </head>
-<body class="fl-login-body" data-grad="0">
+<body class="fl-login-body" data-grad="0" data-card="frosted">
 	<div class="fl-login-bg" aria-hidden="true">
 		<div class="fl-login-gradient"></div>
 		<div class="fl-login-orb o1"></div>
@@ -104,11 +104,43 @@
 	</main>
 
 	<div class="fl-login-credit">Powered by LuCI · luci-theme-flclash</div>
-	<button type="button" class="fl-bg-switch" id="fl-bg-switch" title="切换登录背景">↻ 换一张</button>
+
+	<div class="fl-login-popover" id="fl-login-popover" role="dialog" aria-label="登录页外观设置">
+		<div class="fl-pop-row">
+			<span class="fl-pop-label">登录背景</span>
+			<div class="fl-pop-segs" role="group" aria-label="背景来源">
+				<button type="button" class="fl-pop-seg" data-bg-mode="bing" aria-pressed="true">必应壁纸</button>
+				{% if (length(wallpapers) > 0): %}
+				<button type="button" class="fl-pop-seg" data-bg-mode="local" aria-pressed="false">本地壁纸</button>
+				{% endif %}
+				<button type="button" class="fl-pop-seg" data-bg-mode="gradient" aria-pressed="false">流体渐变</button>
+			</div>
+		</div>
+		<div class="fl-pop-row">
+			<span class="fl-pop-label">卡片质感</span>
+			<div class="fl-pop-segs" role="group" aria-label="卡片样式">
+				<button type="button" class="fl-pop-seg" data-card-style="frosted" aria-pressed="true">磨砂玻璃</button>
+				<button type="button" class="fl-pop-seg" data-card-style="solid" aria-pressed="false">纯色卡片</button>
+			</div>
+		</div>
+		<div class="fl-pop-row is-inline">
+			<span class="fl-pop-label">每次随机必应壁纸</span>
+			<button type="button" class="fl-pop-toggle" id="fl-random-toggle" role="switch" aria-checked="true" aria-label="每次随机必应壁纸"></button>
+		</div>
+	</div>
+
+	<div class="fl-login-actions">
+		<button type="button" class="fl-bg-switch" id="fl-bg-switch" title="切换登录背景">↻ 换一张</button>
+		<button type="button" class="fl-bg-switch" id="fl-pref-btn" aria-expanded="false" aria-controls="fl-login-popover" title="登录页外观设置">
+			<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+			设置
+		</button>
+	</div>
 
 	<script>
 		(function () {
 			var SCHEME_KEY = 'flclash.colorScheme';
+			var PREF_KEY = 'flclash.login.prefs';
 			var meta = document.querySelector('meta[name="color-scheme"]');
 			var modeBtns = document.querySelectorAll('.fl-mode-btn');
 
@@ -139,28 +171,50 @@
 				});
 			}
 
-			// Wallpaper & ambient gradient switcher
+			// Persisted login appearance preferences (Bing wallpaper + frosted glass ON by default)
 			var localWallpapers = {{ wallpapers_json }};
-			var bingSeeds = [
-				'https://bing.biturl.top/?resolution=1920&format=image&index=0&mkt=zh-CN',
-				'https://bing.biturl.top/?resolution=1920&format=image&index=1&mkt=zh-CN',
-				'https://bing.biturl.top/?resolution=1920&format=image&index=2&mkt=zh-CN',
-				'https://bing.biturl.top/?resolution=1920&format=image&index=3&mkt=zh-CN'
-			];
-			var pool = localWallpapers.length ? localWallpapers : bingSeeds;
+			var bingSeeds = [];
+			for (var d = 0; d < 8; d++) {
+				bingSeeds.push('https://bing.biturl.top/?resolution=1920&format=image&index=' + d + '&mkt=zh-CN');
+			}
+
+			var prefs = { bgMode: 'bing', cardStyle: 'frosted', randomBing: true };
+			try {
+				var saved = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+				if (saved && typeof saved === 'object') {
+					if (saved.bgMode === 'bing' || saved.bgMode === 'gradient' || (saved.bgMode === 'local' && localWallpapers.length))
+						prefs.bgMode = saved.bgMode;
+					if (saved.cardStyle === 'frosted' || saved.cardStyle === 'solid')
+						prefs.cardStyle = saved.cardStyle;
+					if (typeof saved.randomBing === 'boolean')
+						prefs.randomBing = saved.randomBing;
+				}
+			} catch (e) {}
+
+			function savePrefs() {
+				try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {}
+			}
+
 			var layerA = document.getElementById('fl-photo-a');
 			var layerB = document.getElementById('fl-photo-b');
 			var activeLayer = 0;
-			var idx = 0;
+			var bingIdx = prefs.randomBing ? Math.floor(Math.random() * bingSeeds.length) : 0;
+			var localIdx = 0;
 			var gradIdx = 0;
+			var loadToken = 0;
 
-			function showPhoto(i) {
-				var url = pool[i % pool.length];
+			function hidePhotos() {
+				layerA.classList.remove('is-visible');
+				layerB.classList.remove('is-visible');
+			}
+
+			function showPhoto(url) {
+				var token = ++loadToken;
 				var img = new Image();
 				var done = false;
-				var t = setTimeout(function () { done = true; }, 4000);
+				var t = setTimeout(function () { done = true; }, 5000);
 				img.onload = function () {
-					if (done) return;
+					if (done || token !== loadToken || prefs.bgMode === 'gradient') return;
 					done = true;
 					clearTimeout(t);
 					var next = activeLayer === 0 ? layerA : layerB;
@@ -173,12 +227,78 @@
 				img.src = url;
 			}
 
-			showPhoto(0);
+			function applyPrefs() {
+				document.body.dataset.card = prefs.cardStyle;
+				document.querySelectorAll('[data-bg-mode]').forEach(function (b) {
+					b.setAttribute('aria-pressed', String(b.dataset.bgMode === prefs.bgMode));
+				});
+				document.querySelectorAll('[data-card-style]').forEach(function (b) {
+					b.setAttribute('aria-pressed', String(b.dataset.cardStyle === prefs.cardStyle));
+				});
+				var rndBtn = document.getElementById('fl-random-toggle');
+				if (rndBtn) rndBtn.setAttribute('aria-checked', String(prefs.randomBing));
+
+				if (prefs.bgMode === 'gradient') {
+					loadToken++;
+					hidePhotos();
+				} else if (prefs.bgMode === 'local' && localWallpapers.length) {
+					showPhoto(localWallpapers[localIdx % localWallpapers.length]);
+				} else {
+					showPhoto(bingSeeds[bingIdx % bingSeeds.length]);
+				}
+			}
+
+			applyPrefs();
+
 			document.getElementById('fl-bg-switch').addEventListener('click', function () {
-				idx = (idx + 1) % pool.length;
 				gradIdx = (gradIdx + 1) % 5;
 				document.body.dataset.grad = String(gradIdx);
-				showPhoto(idx);
+				if (prefs.bgMode === 'bing') {
+					bingIdx = (bingIdx + 1) % bingSeeds.length;
+					showPhoto(bingSeeds[bingIdx]);
+				} else if (prefs.bgMode === 'local' && localWallpapers.length) {
+					localIdx = (localIdx + 1) % localWallpapers.length;
+					showPhoto(localWallpapers[localIdx]);
+				}
+			});
+
+			// Inline settings popover controls
+			var pop = document.getElementById('fl-login-popover');
+			var prefBtn = document.getElementById('fl-pref-btn');
+
+			function setPop(open) {
+				pop.classList.toggle('is-open', open);
+				prefBtn.setAttribute('aria-expanded', String(open));
+			}
+
+			prefBtn.addEventListener('click', function (ev) {
+				ev.stopPropagation();
+				setPop(!pop.classList.contains('is-open'));
+			});
+			pop.addEventListener('click', function (ev) { ev.stopPropagation(); });
+			document.addEventListener('click', function () { setPop(false); });
+			document.addEventListener('keydown', function (ev) {
+				if (ev.key === 'Escape') setPop(false);
+			});
+
+			document.querySelectorAll('[data-bg-mode]').forEach(function (b) {
+				b.addEventListener('click', function () {
+					prefs.bgMode = b.dataset.bgMode;
+					savePrefs();
+					applyPrefs();
+				});
+			});
+			document.querySelectorAll('[data-card-style]').forEach(function (b) {
+				b.addEventListener('click', function () {
+					prefs.cardStyle = b.dataset.cardStyle;
+					savePrefs();
+					applyPrefs();
+				});
+			});
+			document.getElementById('fl-random-toggle').addEventListener('click', function () {
+				prefs.randomBing = !prefs.randomBing;
+				savePrefs();
+				applyPrefs();
 			});
 		})();
 	</script>
