@@ -2,11 +2,11 @@
 
 ### 暗色模式
 
-![FlClash Dashboard Dark Preview](docs/preview-dark.png)
+![FlClash Dashboard Dark Preview](docs/flclash-dark.png)
 
 ### 浅色模式
 
-![FlClash Dashboard Light Preview](docs/preview-light.png)
+![FlClash Dashboard Light Preview](docs/flclash-light.png)
 
 面向 OpenWrt / ImmortalWrt 25.12（`ucode` LuCI）的现代主题与 Bento 实时网络面板套件：
 
