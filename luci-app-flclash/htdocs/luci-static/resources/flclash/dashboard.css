@@ -654,7 +654,62 @@
   transform: scale(0.96);
 }
 
-/* 3. Live Throughput Card */
+/* 3. Live Throughput Card (Vantage Uplink mode) */
+.fl-uplink-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fl-uplink-peak {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--d-muted);
+  font-variant-numeric: tabular-nums;
+}
+.fl-uplink-peak-label {
+  opacity: 0.78;
+}
+.fl-dir-rx { color: var(--d-primary); font-weight: 600; }
+.fl-dir-tx { color: var(--d-success); font-weight: 600; }
+
+.fl-uplink-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 18px;
+  margin-bottom: 8px;
+  padding: 2px 2px 0;
+}
+.fl-uplink-rate {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.fl-uplink-rate.is-rx .fl-uplink-arrow { color: var(--d-primary); }
+.fl-uplink-rate.is-tx .fl-uplink-arrow { color: var(--d-success); }
+.fl-uplink-arrow {
+  font-size: 15px;
+  font-weight: 800;
+}
+.fl-uplink-num {
+  font-size: clamp(20px, 2vw, 24px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--d-ink);
+}
+.fl-uplink-unit {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--d-muted);
+}
+
+.fl-chart-summary.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .fl-chart-stats {
   display: flex;
   flex-wrap: wrap;
@@ -742,9 +797,48 @@
 
 @container (min-width: 560px) {
   .fl-topo {
-    grid-template-columns: minmax(145px, 1fr) 54px minmax(175px, 1.15fr) 54px minmax(160px, 1.15fr);
+    grid-template-columns: minmax(145px, 1fr) 92px minmax(175px, 1.15fr) 46px minmax(160px, 1.15fr);
     gap: 0;
   }
+}
+
+.fl-topo-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+.fl-topo-link .fl-topo-wire {
+  width: 100%;
+  height: 14px;
+}
+.fl-topo-rate {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.fl-topo-rate strong {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.fl-topo-rate span {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.fl-topo-rate.is-rx { color: var(--d-primary); }
+.fl-topo-rate.is-tx { color: var(--d-success); }
+.fl-topo-iface {
+  font-size: 10px;
+  color: var(--d-muted);
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 .fl-topo-node {

@@ -103,6 +103,26 @@ function fmtRate(bytesPerSec) {
 	return fmtBytes(bytesPerSec) + '/s';
 }
 
+function sig3(v) {
+	return v >= 100 ? v.toFixed(0) : (v >= 10 ? v.toFixed(1) : (v.toFixed(2).replace(/\.?0+$/, '') || '0'));
+}
+
+function fmtBitsParts(bytesPerSec) {
+	var bps = (bytesPerSec == null || isNaN(bytesPerSec) || bytesPerSec < 0) ? 0 : bytesPerSec * 8;
+	var units = ['bit/s', 'kbit/s', 'Mbit/s', 'Gbit/s', 'Tbit/s'];
+	var i = 0;
+	while (bps >= 1000 && i < units.length - 1) {
+		bps /= 1000;
+		i++;
+	}
+	return { v: i === 0 ? bps.toFixed(0) : sig3(bps), u: units[i] };
+}
+
+function fmtBits(bytesPerSec) {
+	var p = fmtBitsParts(bytesPerSec);
+	return p.v + ' ' + p.u;
+}
+
 function fmtUptime(sec) {
 	if (!sec && sec !== 0) return '—';
 	var d = Math.floor(sec / 86400);
@@ -171,7 +191,7 @@ function saveJSON(key, val) {
 }
 
 function ensureCss() {
-	var ver = '0.3.4';
+	var ver = '0.3.5';
 	var existing = document.getElementById('flclash-dashboard-css');
 	var targetHref = L.resource('flclash/dashboard.css') + '?v=' + ver;
 	if (existing) {
@@ -300,6 +320,10 @@ return view.extend({
 		var releaseVer = (summary.board && summary.board.release && summary.board.release.version) || '25.12';
 		var offloadLabel = summary.offload === 'hw' ? '硬件流控' : (summary.offload === 'sw' ? '软件流控' : '标准转发');
 
+		var defaultRoute = (wan.route || []).find(function(r) { return r && r.target === '0.0.0.0' && r.mask === 0 && r.nexthop; }) ||
+			(wan.route && wan.route[0]) || {};
+		var wanGw = defaultRoute.nexthop || ((wan['ipv4-address'] && wan['ipv4-address'][0] && wan['ipv4-address'][0].address) || '—');
+
 		return {
 			cpuPct: cpuPct,
 			memPct: memPct,
@@ -317,6 +341,7 @@ return view.extend({
 			wan: wan,
 			wanDev: wanDev,
 			wanPhysDev: wanPhysDev,
+			wanGw: wanGw,
 			lanIp: (lan['ipv4-address'] && lan['ipv4-address'][0] && lan['ipv4-address'][0].address) || '192.168.1.1',
 			wanIp: (wan['ipv4-address'] && wan['ipv4-address'][0] && wan['ipv4-address'][0].address) || '—',
 			wanIp6: (wan6['ipv6-address'] && wan6['ipv6-address'][0] && wan6['ipv6-address'][0].address) || '',
@@ -860,30 +885,37 @@ return view.extend({
 	renderThroughputCard: function(m) {
 		var peakRx = Math.max.apply(null, [0].concat(this.state.history.rx));
 		var peakTx = Math.max.apply(null, [0].concat(this.state.history.tx));
+		var curRx = fmtBitsParts(m.rxRate);
+		var curTx = fmtBitsParts(m.txRate);
 
 		return E('section', { 'class': 'fl-card', 'data-card-id': 'throughput', 'data-span': '6' }, [
 			E('div', { 'class': 'fl-card-head' }, [
-				E('h2', { 'class': 'fl-card-title' }, [ '实时吞吐趋势' ]),
-				E('div', { 'class': 'fl-chart-stats' }, [
-					E('span', { 'class': 'fl-stat-chip' }, [
-						E('span', { 'class': 'fl-swatch-dot', 'style': 'background:var(--d-primary)' }),
-						'下载'
-					]),
-					E('span', { 'class': 'fl-stat-chip' }, [
-						E('span', { 'class': 'fl-swatch-dot', 'style': 'background:var(--d-success)' }),
-						'上传'
-					]),
-					E('span', { 'class': 'fl-card-meta mono' }, [ m.wanDev ])
+				E('div', { 'class': 'fl-uplink-head-left' }, [
+					E('h2', { 'class': 'fl-card-title' }, [ '上行链路' ]),
+					E('span', { 'class': 'fl-pill mono' }, [ m.wanDev ])
+				]),
+				E('div', { 'class': 'fl-uplink-peak mono' }, [
+					E('span', { 'class': 'fl-uplink-peak-label' }, [ '峰值' ]),
+					E('span', { 'class': 'fl-dir-rx' }, [ '↓ ' + fmtBits(peakRx) ]),
+					E('span', { 'class': 'fl-dir-tx' }, [ '↑ ' + fmtBits(peakTx) ])
+				])
+			]),
+			E('div', { 'class': 'fl-uplink-bar' }, [
+				E('div', { 'class': 'fl-uplink-rate is-rx' }, [
+					E('span', { 'class': 'fl-uplink-arrow' }, [ '↓' ]),
+					E('span', { 'class': 'fl-uplink-num mono' }, [ curRx.v ]),
+					E('span', { 'class': 'fl-uplink-unit mono' }, [ curRx.u ])
+				]),
+				E('div', { 'class': 'fl-uplink-rate is-tx' }, [
+					E('span', { 'class': 'fl-uplink-arrow' }, [ '↑' ]),
+					E('span', { 'class': 'fl-uplink-num mono' }, [ curTx.v ]),
+					E('span', { 'class': 'fl-uplink-unit mono' }, [ curTx.u ])
 				])
 			]),
 			E('div', { 'class': 'fl-chart-box' }, [
 				this.buildSparklineSvg(this.state.history.rx, this.state.history.tx)
 			]),
-			E('div', { 'class': 'fl-chart-summary' }, [
-				E('div', { 'class': 'fl-mini-kv' }, [
-					E('span', { 'class': 'fl-mini-k' }, [ '下载峰值 / 上传峰值' ]),
-					E('span', { 'class': 'fl-mini-v' }, [ fmtRate(peakRx) + ' / ' + fmtRate(peakTx) ])
-				]),
+			E('div', { 'class': 'fl-chart-summary is-two' }, [
 				E('div', { 'class': 'fl-mini-kv' }, [
 					E('span', { 'class': 'fl-mini-k' }, [ '累计下行流量' ]),
 					E('span', { 'class': 'fl-mini-v' }, [ fmtBytes(m.totalRx) ])
@@ -938,7 +970,8 @@ return view.extend({
 			]));
 		}
 
-		var wanSpeed = fmtPortSpeed(devices[m.wanPhysDev] && devices[m.wanPhysDev].speed, m.wan.up);
+		var rxParts = fmtBitsParts(m.rxRate);
+		var txParts = fmtBitsParts(m.txRate);
 
 		return E('section', { 'class': 'fl-card', 'data-card-id': 'topology', 'data-span': '7' }, [
 			E('div', { 'class': 'fl-card-head' }, [
@@ -949,15 +982,26 @@ return view.extend({
 				E('div', { 'class': 'fl-topo' }, [
 					E('div', { 'class': 'fl-topo-node' }, [
 						E('div', { 'class': 'fl-topo-node-head' }, [
-							E('span', { 'class': 'fl-topo-title-wrap' }, [ svgIcon(ICONS.uplink, 14), '外网出口' ]),
+							E('span', { 'class': 'fl-topo-title-wrap' }, [ svgIcon(ICONS.uplink, 14), '互联网' ]),
 							E('span', { 'class': 'fl-pill ' + (m.wan.up ? 'fl-pill-ok' : 'fl-pill-err') }, [ m.wan.up ? '在线' : '断开' ])
 						]),
-						E('div', { 'class': 'fl-topo-node-meta mono' }, [ m.wanIp ]),
-						E('div', { 'class': 'fl-topo-node-meta mono' }, [ m.wanDev + ' · ' + wanSpeed ])
+						E('div', { 'class': 'fl-topo-node-meta mono' }, [ m.wanGw ]),
+						E('div', { 'class': 'fl-topo-node-meta mono' }, [ 'DNS ' + m.wanDns ])
 					]),
-					E('div', { 'class': 'fl-topo-wire', 'style': '--pulse-dur:' + speedSec }, [
-						E('span', { 'class': 'fl-topo-bead' }),
-						E('span', { 'class': 'fl-topo-bead b2' })
+					E('div', { 'class': 'fl-topo-link' }, [
+						E('div', { 'class': 'fl-topo-rate is-rx mono' }, [
+							E('strong', {}, [ rxParts.v ]),
+							E('span', {}, [ rxParts.u ])
+						]),
+						E('div', { 'class': 'fl-topo-wire', 'style': '--pulse-dur:' + speedSec }, [
+							E('span', { 'class': 'fl-topo-bead' }),
+							E('span', { 'class': 'fl-topo-bead b2' })
+						]),
+						E('div', { 'class': 'fl-topo-rate is-tx mono' }, [
+							E('strong', {}, [ txParts.v ]),
+							E('span', {}, [ txParts.u ])
+						]),
+						E('div', { 'class': 'fl-topo-iface mono' }, [ m.wanDev ])
 					]),
 					E('div', { 'class': 'fl-topo-node router' }, [
 						E('div', { 'class': 'fl-topo-node-head' }, [
