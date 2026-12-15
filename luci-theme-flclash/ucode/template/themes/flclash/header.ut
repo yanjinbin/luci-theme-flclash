@@ -34,7 +34,7 @@
 
 	<div class="fl-shell">
 		<aside class="fl-sidebar" aria-label="{{ _('Navigation') }}">
-			<a class="fl-brand" href="{{ dispatcher.build_url('admin/flclash') }}">
+			<a class="fl-brand" href="{{ dispatcher.build_url('admin') }}">
 				<span class="fl-brand-badge" aria-hidden="true">
 					<svg viewBox="0 0 240 240" fill="none">
 						<g stroke="currentColor" stroke-width="44" stroke-linecap="round">
