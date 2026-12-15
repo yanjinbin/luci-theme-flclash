@@ -69,9 +69,6 @@ cp "$ROOT/luci-app-flclash/root/etc/config/flclash" \
 install -m 0755 \
   "$ROOT/luci-app-flclash/root/usr/libexec/rpcd/luci.flclash" \
   "$APP_STAGE/usr/libexec/rpcd/luci.flclash"
-install -m 0755 \
-  "$ROOT/luci-app-flclash/root/usr/libexec/flclash-nat.uc" \
-  "$APP_STAGE/usr/libexec/flclash-nat.uc"
 cp "$ROOT/luci-app-flclash/root/usr/share/luci/menu.d/luci-app-flclash.json" \
   "$APP_STAGE/usr/share/luci/menu.d/luci-app-flclash.json"
 cp "$ROOT/luci-app-flclash/root/usr/share/rpcd/acl.d/luci-app-flclash.json" \
@@ -85,7 +82,7 @@ APP_APK="$OUT_DIR/luci-app-flclash-${VERSION}-r1.apk"
   --info "description:FlClash Live Network Dashboard for LuCI" \
   --info "license:GPL-3.0-or-later" \
   --info "url:https://github.com/yanjinbin/luci-theme-flclash" \
-  --info "depends:luci-base rpcd ucode ucode-mod-fs ucode-mod-ubus ucode-mod-socket" \
+  --info "depends:luci-base rpcd ucode ucode-mod-fs ucode-mod-ubus" \
   --files "$APP_STAGE" \
   --output "$APP_APK"
 

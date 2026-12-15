@@ -26,12 +26,6 @@ var callServices = rpc.declare({
 	expect: {}
 });
 
-var callNatProbe = rpc.declare({
-	object: 'luci.flclash',
-	method: 'nat_probe',
-	expect: {}
-});
-
 var STORAGE_LAYOUT = 'flclash.dashboard.layout.v3';
 var STORAGE_ALIASES = 'flclash.dashboard.aliases.v1';
 
@@ -177,7 +171,7 @@ function saveJSON(key, val) {
 }
 
 function ensureCss() {
-	var ver = '0.3.0';
+	var ver = '0.2.1';
 	var existing = document.getElementById('flclash-dashboard-css');
 	var targetHref = L.resource('flclash/dashboard.css') + '?v=' + ver;
 	if (existing) {
@@ -221,8 +215,6 @@ return view.extend({
 			cards: cards,
 			showLayoutEditor: false,
 			paused: false,
-			natProbing: false,
-			natResult: null,
 			clientFilter: 'all',
 			clientQuery: '',
 			aliases: loadJSON(STORAGE_ALIASES, {}),
@@ -650,18 +642,6 @@ return view.extend({
 		var statusLabel = !m.wan.up ? '外网离线' : (overallOk ? '一切正常' : '负载偏高');
 		var statusCls = !m.wan.up ? 'fl-pill-err' : (overallOk ? 'fl-pill-ok' : 'fl-pill-warn');
 
-		var natInfo = this.state.natResult || summary.nat || null;
-		var natTone = 'fl-pill';
-		if (natInfo && natInfo.ok) {
-			if (natInfo.code === 'open' || natInfo.code === 'nat1') natTone = 'fl-pill-ok';
-			else if (natInfo.code === 'nat2' || natInfo.code === 'nat3') natTone = 'fl-pill-primary';
-			else natTone = 'fl-pill-warn';
-		}
-		var natLabel = this.state.natProbing
-			? 'NAT 检测中...'
-			: (natInfo && natInfo.label ? natInfo.label : '检测 NAT 类型');
-		var natTitle = (natInfo && natInfo.detail) ? (natInfo.detail + ' · 点击重新检测') : '点击通过 STUN 检测当前外网 NAT 类型';
-
 		return E('section', { 'class': 'fl-card', 'data-card-id': 'hero_health', 'data-span': '12' }, [
 			E('div', { 'class': 'fl-card-head' }, [
 				E('h2', { 'class': 'fl-card-title' }, [ '系统健康概览' ]),
@@ -728,31 +708,8 @@ return view.extend({
 					]),
 					E('div', { 'class': 'fl-hero-foot' }, [
 						E('span', { 'class': 'mono' }, [ 'DNS ' + m.wanDns + ' · ImmortalWrt ' + m.releaseVer ]),
-						E('div', { 'class': 'fl-hero-pills' }, [
-							E('button', {
-								'type': 'button',
-								'class': 'fl-pill ' + natTone,
-								'style': 'border:0;cursor:pointer',
-								'title': natTitle,
-								'disabled': this.state.natProbing ? '' : null,
-								'click': function() {
-									if (self.state.natProbing) return;
-									self.state.natProbing = true;
-									self.rerender();
-									callNatProbe().then(function(res) {
-										self.state.natProbing = false;
-										self.state.natResult = res || { ok: false, label: '检测失败' };
-										self.rerender();
-									}).catch(function() {
-										self.state.natProbing = false;
-										self.state.natResult = { ok: false, label: '检测失败' };
-										self.rerender();
-									});
-								}
-							}, [ natLabel ]),
-							E('span', { 'class': 'fl-pill ' + (m.wanIp6 ? 'fl-pill-primary' : '') }, [
-								m.wanIp6 ? 'IPv6 已连通' : '纯 IPv4'
-							])
+						E('span', { 'class': 'fl-pill ' + (m.wanIp6 ? 'fl-pill-primary' : '') }, [
+							m.wanIp6 ? 'IPv6 已连通' : '纯 IPv4'
 						])
 					])
 				]),

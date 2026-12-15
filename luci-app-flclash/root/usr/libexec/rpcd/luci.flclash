@@ -73,12 +73,6 @@ function readRootStorage() {
 	};
 }
 
-function readNatCache() {
-	let raw = readfile('/tmp/flclash-nat.json');
-	if (!raw) return null;
-	try { return json(raw); } catch (_) { return null; }
-}
-
 function readHardware() {
 	let hw = { cores: 0, freq_mhz: null, max_mhz: null, gov: '', arch: '', soc: '', features: '', emmc: null };
 
@@ -267,7 +261,6 @@ const methods = {
 				storage: readRootStorage(),
 				conntrack: readConntrack(),
 				hardware: readHardware(),
-				nat: readNatCache(),
 				offload: offload,
 				netdev: readNetDev(),
 				interfaces: (ifaces && ifaces.interface) ? ifaces.interface : [],
@@ -337,15 +330,6 @@ const methods = {
 			let p = popen('rm -f /tmp/luci-indexcache* && uci set flclash.global.default_home=' + home + ' && uci commit flclash', 'r');
 			if (p) { p.read('all'); p.close(); }
 			return { ok: true, home: home, order: data['admin/flclash'].order };
-		}
-	},
-	nat_probe: {
-		call: function() {
-			let p = popen('/usr/libexec/flclash-nat.uc 2>/dev/null', 'r');
-			if (!p) return { ok: false, label: '检测失败' };
-			let out = trim(p.read('all'));
-			p.close();
-			try { return out ? json(out) : { ok: false, label: '检测超时' }; } catch (_) { return { ok: false, label: '解析失败' }; }
 		}
 	}
 };
