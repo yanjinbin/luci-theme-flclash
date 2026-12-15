@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var s = localStorage.getItem('flclash.colorScheme');
+        if (s === 'light' || s === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = s;
+        }
+        var a = localStorage.getItem('flclash.accent');
+        if (a) document.documentElement.dataset.accent = a;
+        var n = localStorage.getItem('flclash.navMode');
+        if (n === 'compact') document.documentElement.dataset.nav = 'compact';
+      } catch (e) {}
+    })();
+  </script>
+  <title>ImmortalWrt · luci-theme-flclash &amp; luci-app-flclash Preview</title>
+  <link rel="icon" href="../luci-theme-flclash/htdocs/luci-static/flclash/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../luci-theme-flclash/htdocs/luci-static/flclash/cascade.css?v=4">
+  <link id="flclash-dashboard-css" rel="stylesheet" href="../luci-app-flclash/htdocs/luci-static/resources/flclash/dashboard.css?v=4">
+  <script src="../luci-theme-flclash/htdocs/luci-static/flclash/flclash-theme.js?v=4" defer></script>
+</head>
+<body>
+  <div class="fl-backdrop" id="fl-backdrop" hidden></div>
+
+  <div class="fl-shell">
+    <aside class="fl-sidebar" aria-label="Navigation">
+      <a class="fl-brand" href="#dashboard" data-preview-view="dashboard">
+        <span class="fl-brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 240 240" fill="none">
+            <g stroke="currentColor" stroke-width="44" stroke-linecap="round">
+              <line x1="60" y1="101" x2="180" y2="32"/>
+              <line x1="91" y1="154" x2="151" y2="120"/>
+            </g>
+            <circle cx="121" cy="208" r="23" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="fl-brand-meta">
+          <span class="fl-brand-name">NanoPi-R5C</span>
+          <span class="fl-brand-sub">ImmortalWrt 25.12</span>
+        </span>
+      </a>
+
+      <nav class="fl-nav" id="mainmenu" aria-label="Main Menu">
+        <div class="fl-nav-group" data-open="true">
+          <a class="fl-nav-item active" href="#dashboard" data-preview-view="dashboard" data-section="Top" aria-current="page">
+            <span class="fl-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z"/></svg>
+            </span>
+            <span class="fl-nav-label">实时面板 (FlClash)</span>
+          </a>
+        </div>
+
+        <div class="fl-nav-group" data-open="true">
+          <a class="fl-nav-item" href="#luci-cbi" data-preview-view="cbi" data-section="System">
+            <span class="fl-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7ZM4 12h2m12 0h2M12 4v2m0 12v2"/></svg>
+            </span>
+            <span class="fl-nav-label">LuCI 标准页预览</span>
+          </a>
+        </div>
+
+        <div class="fl-nav-group" data-open="false">
+          <button type="button" class="fl-nav-item" onclick="this.parentElement.dataset.open = this.parentElement.dataset.open === 'true' ? 'false' : 'true'">
+            <span class="fl-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg>
+            </span>
+            <span class="fl-nav-label">网络</span>
+            <span class="fl-nav-chevron" aria-hidden="true">›</span>
+          </button>
+          <div class="fl-nav-sub">
+            <a href="#luci-cbi" data-preview-view="cbi" data-section="网络">接口</a>
+            <a href="#luci-cbi" data-preview-view="cbi" data-section="网络">DHCP / DNS</a>
+            <a href="#luci-cbi" data-preview-view="cbi" data-section="网络">防火墙</a>
+          </div>
+        </div>
+
+        <div class="fl-nav-group" data-open="false">
+          <button type="button" class="fl-nav-item" onclick="this.parentElement.dataset.open = this.parentElement.dataset.open === 'true' ? 'false' : 'true'">
+            <span class="fl-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V7l-8-4Z"/></svg>
+            </span>
+            <span class="fl-nav-label">服务</span>
+            <span class="fl-nav-chevron" aria-hidden="true">›</span>
+          </button>
+          <div class="fl-nav-sub">
+            <a href="http://192.168.1.1/cgi-bin/luci/admin/services/nikki" data-section="服务">Nikki 代理</a>
+            <a href="http://192.168.1.1/cgi-bin/luci/admin/services/rtp2httpd" data-section="服务">rtp2httpd 组播</a>
+            <a href="http://192.168.1.1/cgi-bin/luci/admin/services/uuplugin" data-section="服务">UU 加速器</a>
+            <a href="http://192.168.1.1/cgi-bin/luci/admin/vpn/tailscale" data-section="服务">Tailscale</a>
+          </div>
+        </div>
+      </nav>
+
+      <div class="fl-sidebar-foot">
+        <div class="fl-segs" role="group" aria-label="侧栏密度">
+          <button type="button" class="fl-seg" data-fl-nav="full" aria-pressed="true">展开</button>
+          <button type="button" class="fl-seg" data-fl-nav="compact" aria-pressed="false">极简</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="fl-main-col">
+      <header class="fl-topbar">
+        <div class="fl-topbar-left">
+          <button type="button" class="fl-icon-btn fl-menu-btn" id="fl-menu-btn" aria-label="Toggle navigation">☰</button>
+          <h1 class="fl-page-title" id="fl-preview-title">实时面板</h1>
+        </div>
+
+        <div class="fl-topbar-right">
+          <div id="indicators">
+            <span data-style="active">Mock UBUS</span>
+          </div>
+          <button type="button" class="fl-icon-btn" data-fl-open-cmd aria-label="Command Palette">
+            <span>搜索</span>
+            <span class="fl-kbd">⌘K</span>
+          </button>
+          <button type="button" class="fl-icon-btn" id="fl-appearance-btn" aria-expanded="false" aria-controls="fl-appearance-popover">
+            主题色
+          </button>
+        </div>
+      </header>
+
+      <div class="fl-popover" id="fl-appearance-popover" hidden>
+        <div>
+          <p class="fl-popover-title">外观模式</p>
+          <div class="fl-segs" role="group" aria-label="Color Scheme">
+            <button type="button" class="fl-seg" data-fl-scheme="light dark" data-fl-system-label="跟随系统" aria-pressed="true">跟随系统</button>
+            <button type="button" class="fl-seg" data-fl-scheme="light" aria-pressed="false">浅色</button>
+            <button type="button" class="fl-seg" data-fl-scheme="dark" aria-pressed="false">深色</button>
+          </div>
+        </div>
+        <div>
+          <p class="fl-popover-title">FlClash Seed 动态色板</p>
+          <div class="fl-swatches" data-fl-swatches role="group" aria-label="Accent Color"></div>
+        </div>
+      </div>
+
+      <dialog class="fl-cmd-dialog" id="fl-cmd-dialog" aria-label="Command Palette">
+        <div class="fl-cmd-head">
+          <input type="search" class="fl-cmd-input" id="fl-cmd-input" placeholder="跳转页面或切换 FlClash 主题色..." autocomplete="off">
+          <span class="fl-kbd">ESC</span>
+        </div>
+        <div class="fl-cmd-list" id="fl-cmd-list" role="listbox"></div>
+      </dialog>
+
+      <main id="maincontent" class="fl-content">
+        <div id="view-dashboard"></div>
+
+        <div id="view-cbi" hidden>
+          <h2>系统设置 (LuCI CBI 主题样式预览)</h2>
+          <p class="cbi-map-descr">验证 luci-theme-flclash 对原生 LuCI 表单、标签页、提示条和按钮的全局重绘效果。</p>
+
+          <ul class="tabs">
+            <li class="active"><a href="#luci-cbi">常规设置</a></li>
+            <li><a href="#luci-cbi">日志与时间同步</a></li>
+            <li><a href="#luci-cbi">语言与界面</a></li>
+          </ul>
+
+          <div class="alert-message">当前处于本地 Mock 预览模式，直接加载真实的 cascade.css 与 dashboard.js。</div>
+
+          <section class="cbi-section">
+            <h3>系统属性</h3>
+            <div class="cbi-value">
+              <div class="cbi-value-title">主机名</div>
+              <div>
+                <input type="text" class="cbi-input-text" value="NanoPi-R5C">
+                <div class="cbi-value-description">设备在局域网与 LuCI 顶栏显示的名称。</div>
+              </div>
+            </div>
+            <div class="cbi-value">
+              <div class="cbi-value-title">LuCI 主题</div>
+              <div>
+                <select class="cbi-input-select">
+                  <option selected>FlClash (/luci-static/flclash)</option>
+                  <option>Vantage (/luci-static/vantage)</option>
+                  <option>Carbon (/luci-static/carbon)</option>
+                </select>
+              </div>
+            </div>
+            <div class="cbi-value">
+              <div class="cbi-value-title">硬件流控加速</div>
+              <div>
+                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">
+                  <input type="checkbox" checked> 启用 Software / Hardware Flow Offloading
+                </label>
+              </div>
+            </div>
+            <div class="cbi-page-actions">
+              <button type="button" class="cbi-button cbi-button-reset">复位</button>
+              <button type="button" class="cbi-button cbi-button-save">保存并应用</button>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="fl-footer">
+        <span>ImmortalWrt 25.12-SNAPSHOT (Preview Harness)</span>
+        <span>luci-theme-flclash + luci-app-flclash</span>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    /* Minimal LuCI runtime shim so preview/index.html executes the real dashboard.js untouched. */
+    (function () {
+      var translations = {
+        'System Health': '系统健康概览',
+        'Uplink': '外网链路',
+        'CPU': '处理器',
+        'Memory': '内存',
+        'Thermal': 'SoC 温度',
+        'Storage': '存储空间',
+        'Clients': '在线终端',
+        'Live Throughput': '实时吞吐',
+        'Network Topology': '网络拓扑路径',
+        'Ports & Services': '端口与核心服务',
+        'Connected Clients': '在线终端列表',
+        'Customize Layout': '自定义卡片布局'
+      };
+
+      window._ = function (s) { return translations[s] || s; };
+
+      window.E = function (tag, attrs, children) {
+        var el = document.createElement(tag);
+        if (attrs) {
+          Object.keys(attrs).forEach(function (k) {
+            var v = attrs[k];
+            if (v == null) return;
+            if (typeof v === 'function') {
+              el.addEventListener(k, v);
+            } else if (k === 'checked' && (v === '' || v === true)) {
+              el.checked = true;
+            } else if (k === 'disabled' && (v === '' || v === true)) {
+              el.disabled = true;
+            } else if (k === 'hidden' && (v === '' || v === true)) {
+              el.hidden = true;
+            } else {
+              el.setAttribute(k, String(v));
+            }
+          });
+        }
+        if (children != null) {
+          (Array.isArray(children) ? children : [children]).forEach(function (c) {
+            if (c == null) return;
+            if (typeof c === 'string' || typeof c === 'number') {
+              el.appendChild(document.createTextNode(String(c)));
+            } else {
+              el.appendChild(c);
+            }
+          });
+        }
+        return el;
+      };
+
+      window.L = {
+        resource: function (p) { return '../luci-app-flclash/htdocs/luci-static/resources/' + p; },
+        url: function (p) { return 'http://192.168.1.1/cgi-bin/luci/' + String(p || '').replace(/^\/+/, ''); }
+      };
+
+      var tick = 0;
+      var rxBytes = 14820123456;
+      var txBytes = 4210987654;
+
+      function mockSummary() {
+        tick++;
+        var rxStep = Math.round((8 + Math.sin(tick * 0.6) * 5 + Math.random() * 6) * 1024 * 1024 * 3);
+        var txStep = Math.round((2 + Math.cos(tick * 0.45) * 1.4 + Math.random() * 2) * 1024 * 1024 * 3);
+        rxBytes += rxStep;
+        txBytes += txStep;
+        return {
+          board: {
+            hostname: 'NanoPi-R5C',
+            model: 'FriendlyElec NanoPi R5C (RK3568B2)',
+            system: 'ARMv8 Cortex-A55 · 4 核',
+            kernel: '6.6.87'
+          },
+          info: {
+            uptime: 7 * 86400 + 4 * 3600 + 18 * 60 + tick * 3,
+            load: [Math.round((0.28 + Math.random() * 0.22) * 65536), 21299, 17694],
+            memory: {
+              total: 4 * 1024 * 1024 * 1024,
+              available: Math.round((2.95 - Math.random() * 0.15) * 1024 * 1024 * 1024)
+            }
+          },
+          cpu_pct: Math.round(12 + Math.sin(tick * 0.5) * 7 + Math.random() * 5),
+          thermal_c: 46.2 + Math.sin(tick * 0.3) * 1.8,
+          storage: { total_kb: 29 * 1024 * 1024, used_kb: 4.2 * 1024 * 1024, avail_kb: 24.8 * 1024 * 1024 },
+          conntrack: { count: 1380 + Math.round(Math.sin(tick * 0.4) * 120 + Math.random() * 60), max: 65536 },
+          rx_rate: rxStep / 3,
+          tx_rate: txStep / 3,
+          interfaces: [
+            { interface: 'wan', up: true, proto: 'pppoe', device: 'eth1', l3_device: 'pppoe-wan', 'dns-server': ['198.51.100.1', '198.51.100.2'], 'ipv4-address': [{ address: '203.0.113.42' }] },
+            { interface: 'wan_6', up: true, proto: 'dhcpv6', device: 'eth1', l3_device: 'pppoe-wan', 'ipv6-address': [{ address: '2001:db8::42' }] },
+            { interface: 'lan', up: true, proto: 'static', device: 'br-lan', l3_device: 'br-lan', 'ipv4-address': [{ address: '192.168.1.1' }] }
+          ],
+          hardware: {
+            cores: 4, freq_mhz: 1992, max_mhz: 1992, gov: 'performance',
+            arch: 'Cortex-A55', soc: 'RK3568', features: 'AES / PMULL / SHA1 / SHA2 / CRC32',
+            emmc: { vendor: 'SK Hynix', name: 'hC8aP>', date: '09/2020', size_bytes: 62537072640 }
+          },
+          offload: 'none',
+          devices: {
+            eth0: { carrier: true, up: true, speed: '2500F', statistics: { rx_bytes: 9812031234, tx_bytes: 12041234567 } },
+            eth1: { carrier: true, up: true, speed: '1000F', statistics: { rx_bytes: rxBytes, tx_bytes: txBytes } }
+          }
+        };
+      }
+
+      function mockClients() {
+        return {
+          dhcp_leases: [
+            { hostname: 'MacBook-Pro', ipaddr: '192.168.1.11', macaddr: '02:00:00:00:01:01', vendor: 'Apple, Inc.', conn: 'Wi-Fi', band: '5 GHz · Wi-Fi 6', signal: -48, rx_rate: 6420000, tx_rate: 1240000, expires: 36400 },
+            { hostname: 'Workstation', ipaddr: '192.168.1.12', macaddr: '02:00:00:00:01:02', vendor: 'Apple, Inc.', conn: 'Wired', band: '2500M Full', signal: null, rx_rate: 4820000, tx_rate: 2150000, expires: 41200 },
+            { hostname: 'Home-NAS', ipaddr: '192.168.1.20', macaddr: '02:00:00:00:01:03', vendor: 'Synology Inc.', conn: 'Wired', band: '2500M Full', signal: null, rx_rate: 1240000, tx_rate: 3120000, expires: 42800 },
+            { hostname: 'iPhone', ipaddr: '192.168.1.31', macaddr: '02:00:00:00:01:04', vendor: 'Apple, Inc.', conn: 'Wi-Fi', band: '5 GHz · Wi-Fi 6', signal: -54, rx_rate: 890000, tx_rate: 240000, expires: 29800 },
+            { hostname: 'Tablet', ipaddr: '192.168.1.35', macaddr: '02:00:00:00:01:05', vendor: 'Android', conn: 'Wi-Fi', band: '5 GHz · Wi-Fi 6', signal: -61, rx_rate: 540000, tx_rate: 110000, expires: 21500 },
+            { hostname: 'Apple-TV', ipaddr: '192.168.1.42', macaddr: '02:00:00:00:01:06', vendor: 'Apple, Inc.', conn: 'Wired', band: '1000M Full', signal: null, rx_rate: 2340000, tx_rate: 95000, expires: 38900 },
+            { hostname: 'Smart-Hub', ipaddr: '192.168.1.88', macaddr: '02:00:00:00:01:07', vendor: 'IoT Device', conn: 'Wi-Fi', band: '2.4 GHz', signal: -73, rx_rate: 18000, tx_rate: 12000, expires: 14200 }
+          ],
+          host_hints: {},
+          neighbors: {
+            '02:00:00:00:01:01': { ip: '192.168.1.11', dev: 'br-lan', state: 'REACHABLE' },
+            '02:00:00:00:01:02': { ip: '192.168.1.12', dev: 'br-lan', state: 'REACHABLE' },
+            '02:00:00:00:01:03': { ip: '192.168.1.20', dev: 'br-lan', state: 'REACHABLE' },
+            '02:00:00:00:01:04': { ip: '192.168.1.31', dev: 'br-lan', state: 'REACHABLE' }
+          }
+        };
+      }
+
+      function mockServices() {
+        return {
+          nikki: { installed: true, running: true, api_port: '9090', ui_path: '/ui/', ui_url: 'http://192.168.1.1:9090/ui/', detail: 'mihomo 规则分流 · 148 个活跃连接 · 延迟 28 ms' },
+          rtp2httpd: { installed: true, running: true, detail: 'IPTV 组播转单播 · 当前 2 路播放' },
+          uuplugin: { installed: true, running: true, detail: '网易 UU 加速器 · 主机加速已启用' },
+          tailscale: { installed: true, running: true, state: 'running', detail: '100.64.0.10 · 4 个节点在线 · 子网路由' }
+        };
+      }
+
+      var rpc = {
+        declare: function (spec) {
+          return function () {
+            if (spec.method === 'summary') return Promise.resolve(mockSummary());
+            if (spec.method === 'clients') return Promise.resolve(mockClients());
+            if (spec.method === 'services') return Promise.resolve(mockServices());
+            return Promise.resolve({});
+          };
+        }
+      };
+
+      var poll = {
+        add: function (fn, sec) {
+          window.setInterval(fn, (sec || 3) * 1000);
+        }
+      };
+
+      var view = {
+        extend: function (proto) { return proto; }
+      };
+
+      // Fetch and mount real dashboard.js (bypass browser cache during local preview)
+      fetch('../luci-app-flclash/htdocs/luci-static/resources/view/flclash/dashboard.js?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.text(); })
+        .then(function (src) {
+          var cleaned = src.replace(/^'require [^']+';\s*$/gm, '');
+          var factory = new Function('view', 'rpc', 'poll', cleaned);
+          var dash = factory(view, rpc, poll);
+          return dash.load().then(function (initial) {
+            var mount = document.getElementById('view-dashboard');
+            mount.appendChild(dash.render(initial));
+          });
+        })
+        .catch(function (err) {
+          document.getElementById('view-dashboard').textContent =
+            'Preview requires serving over HTTP (e.g. python3 -m http.server): ' + err;
+        });
+
+      // Switch between Dashboard & LuCI CBI preview views
+      document.querySelectorAll('[data-preview-view]').forEach(function (link) {
+        link.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          var target = link.dataset.previewView;
+          document.getElementById('view-dashboard').hidden = (target !== 'dashboard');
+          document.getElementById('view-cbi').hidden = (target !== 'cbi');
+          document.getElementById('fl-preview-title').textContent =
+            target === 'dashboard' ? '实时面板' : 'LuCI 标准页预览';
+          document.querySelectorAll('#mainmenu .fl-nav-item').forEach(function (item) {
+            item.classList.toggle('active', item.dataset.previewView === target);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

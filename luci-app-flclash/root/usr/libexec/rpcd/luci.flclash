@@ -1,0 +1,349 @@
+#!/usr/bin/env ucode
+'use strict';
+
+import { readfile, writefile, glob, popen } from 'fs';
+import { connect } from 'ubus';
+
+function trim(s) {
+	return s ? replace(s, /^\s+|\s+$/g, '') : '';
+}
+
+function readThermal() {
+	let zones = glob('/sys/class/thermal/thermal_zone*/temp') || [];
+	let maxC = null;
+	for (let p in zones) {
+		let raw = int(trim(readfile(p)));
+		if (raw > 0) {
+			let c = raw > 1000 ? raw / 1000.0 : raw * 1.0;
+			if (maxC == null || c > maxC) maxC = c;
+		}
+	}
+	return maxC != null ? int(maxC * 10) / 10.0 : null;
+}
+
+function readCpuTotals() {
+	let content = readfile('/proc/stat');
+	if (!content) return { idle: 0, total: 0 };
+	let first = split(content, '\n')[0] || '';
+	let parts = filter(split(first, /\s+/), (x) => x != '');
+	if (length(parts) < 5) return { idle: 0, total: 0 };
+	let total = 0;
+	for (let i = 1; i < length(parts); i++)
+		total += int(parts[i]);
+	let idle = int(parts[4]) + (length(parts) > 5 ? int(parts[5]) : 0);
+	return { idle, total };
+}
+
+function readNetDev() {
+	let content = readfile('/proc/net/dev');
+	let out = {};
+	if (!content) return out;
+	let lines = split(content, '\n');
+	for (let i = 2; i < length(lines); i++) {
+		let line = trim(lines[i]);
+		if (!line) continue;
+		let m = match(line, /^([^:]+):\s*(.+)$/);
+		if (!m) continue;
+		let cols = filter(split(m[2], /\s+/), (x) => x != '');
+		if (length(cols) < 10) continue;
+		out[trim(m[1])] = {
+			rx_bytes: int(cols[0]),
+			rx_packets: int(cols[1]),
+			tx_bytes: int(cols[8]),
+			tx_packets: int(cols[9])
+		};
+	}
+	return out;
+}
+
+function readRootStorage() {
+	let p = popen('df -k /overlay 2>/dev/null || df -k / 2>/dev/null', 'r');
+	if (!p) return null;
+	let text = p.read('all');
+	p.close();
+	let lines = split(trim(text), '\n');
+	if (length(lines) < 2) return null;
+	let cols = filter(split(trim(lines[length(lines) - 1]), /\s+/), (x) => x != '');
+	if (length(cols) < 5) return null;
+	return {
+		total_kb: int(cols[1]),
+		used_kb: int(cols[2]),
+		avail_kb: int(cols[3]),
+		mount: cols[5] || '/'
+	};
+}
+
+function readHardware() {
+	let hw = { cores: 0, freq_mhz: null, max_mhz: null, gov: '', arch: '', soc: '', features: '', emmc: null };
+
+	// SoC from device-tree compatible (NUL-separated strings)
+	let cp = popen("tr '\\0' ' ' < /proc/device-tree/compatible 2>/dev/null", 'r');
+	if (cp) {
+		let compat = trim(cp.read('all'));
+		cp.close();
+		let m = match(compat, /rockchip,(rk[0-9a-z]+)/i);
+		if (m) hw.soc = uc(m[1]);
+	}
+
+	// CPU cores, microarchitecture & crypto features from /proc/cpuinfo
+	let cpuinfo = readfile('/proc/cpuinfo');
+	if (cpuinfo) {
+		let partMap = {
+			'0xd03': 'Cortex-A53',
+			'0xd05': 'Cortex-A55',
+			'0xd07': 'Cortex-A57',
+			'0xd08': 'Cortex-A72',
+			'0xd09': 'Cortex-A73',
+			'0xd0a': 'Cortex-A75',
+			'0xd0b': 'Cortex-A76',
+			'0xd0c': 'Neoverse-N1',
+			'0xd40': 'Neoverse-V1',
+			'0xd41': 'Cortex-A78'
+		};
+		for (let line in split(cpuinfo, '\n')) {
+			if (match(line, /^processor\s*:/)) hw.cores++;
+			if (!hw.arch) {
+				let pm = match(line, /^CPU part\s*:\s*(0x[0-9a-fA-F]+)/);
+				if (pm && partMap[lc(pm[1])]) hw.arch = partMap[lc(pm[1])];
+			}
+			if (!hw.features) {
+				let fm = match(line, /^Features\s*:\s*(.+)$/);
+				if (fm) {
+					let kept = [];
+					for (let f in ['aes', 'pmull', 'sha1', 'sha2', 'crc32']) {
+						if (index(fm[1], f) >= 0) push(kept, uc(f));
+					}
+					hw.features = join(' / ', kept);
+				}
+			}
+		}
+	}
+
+	// CPU frequency & governor
+	let freqRaw = int(trim(readfile('/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq')));
+	let maxRaw = int(trim(readfile('/sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq')));
+	if (freqRaw > 0) hw.freq_mhz = int(freqRaw / 1000);
+	if (maxRaw > 0) hw.max_mhz = int(maxRaw / 1000);
+	hw.gov = trim(readfile('/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor'));
+
+	// eMMC vendor / model / date / capacity
+	let manfMap = {
+		'0x000090': 'SK Hynix',
+		'0x000015': 'Samsung',
+		'0x000013': 'Micron',
+		'0x000045': 'SanDisk',
+		'0x000011': 'Kioxia',
+		'0x000070': 'Kingston',
+		'0x0000fe': 'Micron',
+		'0x0000f4': 'Biwin'
+	};
+	let mmcDevs = glob('/sys/bus/mmc/devices/mmc*') || [];
+	for (let d in mmcDevs) {
+		if (trim(readfile(`${d}/type`)) != 'MMC') continue;
+		let manf = lc(trim(readfile(`${d}/manfid`)));
+		let name = trim(readfile(`${d}/name`));
+		let date = trim(readfile(`${d}/date`));
+		let sizeBytes = 0;
+		let blks = glob(`${d}/block/mmcblk*/size`) || [];
+		if (length(blks) > 0) {
+			sizeBytes = int(trim(readfile(blks[0]))) * 512;
+		}
+		hw.emmc = {
+			vendor: manfMap[manf] || manf || 'eMMC',
+			name: name,
+			date: date,
+			size_bytes: sizeBytes
+		};
+		break;
+	}
+
+	return hw;
+}
+
+function readConntrack() {
+	let count = int(trim(readfile('/proc/sys/net/netfilter/nf_conntrack_count')));
+	let max = int(trim(readfile('/proc/sys/net/netfilter/nf_conntrack_max')));
+	if (!max) max = 65536;
+	return { count, max };
+}
+
+function readUci(key) {
+	let p = popen(`uci -q get ${key} 2>/dev/null`, 'r');
+	if (!p) return '';
+	let out = trim(p.read('all'));
+	p.close();
+	return out;
+}
+
+function checkServiceRunning(name) {
+	let p = popen(`/etc/init.d/${name} running >/dev/null 2>&1 && echo 1 || echo 0`, 'r');
+	if (!p) return false;
+	let out = trim(p.read('all'));
+	p.close();
+	return out == '1';
+}
+
+function checkProcessExact(name) {
+	let p = popen(`pidof '${name}' >/dev/null 2>&1 && echo 1 || echo 0`, 'r');
+	if (!p) return false;
+	let out = trim(p.read('all'));
+	p.close();
+	return out == '1';
+}
+
+function checkTailscale() {
+	let installed = !!readfile('/etc/init.d/tailscale');
+	let daemonRunning = checkServiceRunning('tailscale') && checkProcessExact('tailscaled');
+	if (!daemonRunning) {
+		return { installed, running: false, state: 'stopped', detail: installed ? '服务未启动' : '未安装' };
+	}
+	let p = popen('tailscale status --json 2>/dev/null', 'r');
+	let raw = p ? trim(p.read('all')) : '';
+	if (p) p.close();
+	let st = null;
+	try { st = raw ? json(raw) : null; } catch (_) { st = null; }
+	let backend = (st && st.BackendState) || '';
+	if (backend == 'Running') {
+		let ip = (st.TailscaleIPs && st.TailscaleIPs[0]) ? st.TailscaleIPs[0] : '';
+		return {
+			installed,
+			running: true,
+			state: 'running',
+			detail: ip ? `Tailnet 已连接 · ${ip}` : 'Tailnet 异地组网在线'
+		};
+	}
+	return {
+		installed,
+		running: false,
+		state: 'needs_login',
+		detail: backend == 'NeedsLogin' ? '守护进程运行中 · 待登录授权' : `状态: ${backend || '未登录'}`
+	};
+}
+
+function readNeighbors() {
+	let p = popen('ip -4 neigh show 2>/dev/null', 'r');
+	let out = {};
+	if (!p) return out;
+	let text = p.read('all');
+	p.close();
+	for (let line in split(trim(text), '\n')) {
+		let m = match(line, /^(\S+)\s+dev\s+(\S+)\s+lladdr\s+(\S+)\s+(.+)$/);
+		if (!m) continue;
+		let mac = uc(m[3]);
+		out[mac] = {
+			ip: m[1],
+			dev: m[2],
+			state: trim(m[4])
+		};
+	}
+	return out;
+}
+
+const methods = {
+	summary: {
+		call: function() {
+			let conn = connect();
+			let board = conn ? conn.call('system', 'board') : {};
+			let info = conn ? conn.call('system', 'info') : {};
+			let ifaces = conn ? conn.call('network.interface', 'dump') : { interface: [] };
+			let devs = conn ? conn.call('network.device', 'status') : {};
+			if (conn) conn.disconnect();
+
+			let fo = readUci('firewall.@defaults[0].flow_offloading');
+			let foHw = readUci('firewall.@defaults[0].flow_offloading_hw');
+			let offload = (fo == '1') ? (foHw == '1' ? 'hw' : 'sw') : 'none';
+
+			return {
+				board: board || {},
+				info: info || {},
+				cpu: readCpuTotals(),
+				thermal_c: readThermal(),
+				storage: readRootStorage(),
+				conntrack: readConntrack(),
+				hardware: readHardware(),
+				offload: offload,
+				netdev: readNetDev(),
+				interfaces: (ifaces && ifaces.interface) ? ifaces.interface : [],
+				devices: devs || {}
+			};
+		}
+	},
+	clients: {
+		call: function() {
+			let conn = connect();
+			let leases = conn ? conn.call('luci-rpc', 'getDHCPLeases') : {};
+			let hints = conn ? conn.call('luci-rpc', 'getHostHints') : {};
+			let wifi = conn ? conn.call('luci-rpc', 'getWirelessDevices') : {};
+			if (conn) conn.disconnect();
+
+			return {
+				dhcp_leases: (leases && leases.dhcp_leases) ? leases.dhcp_leases : [],
+				host_hints: hints || {},
+				wireless: wifi || {},
+				neighbors: readNeighbors()
+			};
+		}
+	},
+	services: {
+		call: function() {
+			let apiPort = readUci('nikki.mixin.api_port');
+			if (!apiPort) apiPort = '9090';
+			let uiName = readUci('nikki.mixin.ui_name');
+			let uiPath = uiName ? `/ui/${uiName}/` : '/ui/';
+			let uuInstalled = !!readfile('/etc/init.d/uuplugin') || !!readfile('/usr/bin/uuplugin') || !!readfile('/usr/share/uuplugin/uuplugin');
+			let uuRunning = checkServiceRunning('uuplugin') || checkProcessExact('uuplugin');
+			let nikkiRunning = checkServiceRunning('nikki') || checkProcessExact('mihomo');
+			let rtpRunning = checkServiceRunning('rtp2httpd') || checkProcessExact('rtp2httpd');
+			return {
+				nikki: {
+					installed: !!readfile('/etc/init.d/nikki'),
+					running: nikkiRunning,
+					api_port: apiPort,
+					ui_path: uiPath
+				},
+				rtp2httpd: {
+					installed: !!readfile('/etc/init.d/rtp2httpd'),
+					running: rtpRunning
+				},
+				uuplugin: {
+					installed: uuInstalled,
+					running: uuRunning
+				},
+				tailscale: checkTailscale()
+			};
+		}
+	},
+	set_home: {
+		args: { home: 'vantage' },
+		call: function(req) {
+			let home = (req && req.home == 'flclash') ? 'flclash' : 'vantage';
+			let menuPath = '/usr/share/luci/menu.d/luci-app-flclash.json';
+			let raw = readfile(menuPath);
+			let data = null;
+			try { data = raw ? json(raw) : null; } catch (_) { data = null; }
+			if (!data || !data['admin/flclash']) {
+				return { ok: false, error: 'menu file unreadable' };
+			}
+			// Vantage uses order 1; setting order 0 makes FlClash the default login landing page.
+			data['admin/flclash'].order = (home == 'flclash') ? 0 : 2;
+			writefile(menuPath, sprintf('%.2J\n', data));
+			let p = popen('rm -f /tmp/luci-indexcache* && uci set flclash.global.default_home=' + home + ' && uci commit flclash', 'r');
+			if (p) { p.read('all'); p.close(); }
+			return { ok: true, home: home, order: data['admin/flclash'].order };
+		}
+	}
+};
+
+if (ARGV[0] == 'list') {
+	let spec = {};
+	for (let k in methods)
+		spec[k] = methods[k].args || {};
+	print(sprintf('%J\n', spec));
+} else if (ARGV[0] == 'call' && methods[ARGV[1]]) {
+	let stdinRaw = readfile('/dev/stdin');
+	let req = null;
+	try { req = stdinRaw ? json(stdinRaw) : {}; } catch (_) { req = {}; }
+	print(sprintf('%J\n', methods[ARGV[1]].call(req)));
+} else {
+	print('{"error":"unknown method"}\n');
+}

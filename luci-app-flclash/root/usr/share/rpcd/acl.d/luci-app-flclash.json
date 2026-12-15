@@ -1,0 +1,21 @@
+{
+	"luci-app-flclash": {
+		"description": "Grant access to FlClash live network dashboard telemetry and home settings",
+		"read": {
+			"ubus": {
+				"luci.flclash": [ "summary", "clients", "services" ],
+				"system": [ "board", "info" ],
+				"network.interface": [ "dump" ],
+				"network.device": [ "status" ],
+				"luci-rpc": [ "getDHCPLeases", "getHostHints", "getWirelessDevices" ]
+			},
+			"uci": [ "flclash" ]
+		},
+		"write": {
+			"ubus": {
+				"luci.flclash": [ "set_home" ]
+			},
+			"uci": [ "flclash" ]
+		}
+	}
+}

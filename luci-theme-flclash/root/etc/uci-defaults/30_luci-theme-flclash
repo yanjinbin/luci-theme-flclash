@@ -1,0 +1,8 @@
+#!/bin/sh
+
+uci -q batch <<-EOF >/dev/null
+	set luci.themes.FlClash=/luci-static/flclash
+	commit luci
+EOF
+
+exit 0

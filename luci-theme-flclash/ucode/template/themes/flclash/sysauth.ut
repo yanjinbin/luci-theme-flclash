@@ -1,0 +1,57 @@
+{%
+	const boardinfo = ubus.call('system', 'board');
+	const hostname = striptags(boardinfo?.hostname ?? 'ImmortalWrt');
+	const model = striptags(boardinfo?.model ?? 'OpenWrt');
+	http.prepare_content('text/html; charset=UTF-8');
+-%}
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="color-scheme" content="light dark">
+	<script>
+		(function(){try{var s=localStorage.getItem('flclash.colorScheme');if(s==='light'||s==='dark'){document.querySelector('meta[name="color-scheme"]').content=s;}var a=localStorage.getItem('flclash.accent');if(a){document.documentElement.dataset.accent=a;}}catch(e){}})();
+	</script>
+	<title>{{ hostname }} - {{ _('Authorization Required') }}</title>
+	<link rel="icon" href="{{ media }}/logo.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="{{ media }}/cascade.css?v=0.1.0">
+</head>
+<body class="fl-login-page">
+	<form class="fl-login-card" method="post" action="{{ http.getenv('REQUEST_URI') }}">
+		<div class="fl-login-head">
+			<span class="fl-brand-badge" aria-hidden="true">
+				<svg viewBox="0 0 240 240" fill="none">
+					<g stroke="currentColor" stroke-width="44" stroke-linecap="round">
+						<line x1="60" y1="101" x2="180" y2="32"/>
+						<line x1="91" y1="154" x2="151" y2="120"/>
+					</g>
+					<circle cx="121" cy="208" r="23" fill="currentColor"/>
+				</svg>
+			</span>
+			<div class="fl-brand-meta">
+				<span class="fl-brand-name">{{ hostname }}</span>
+				<span class="fl-brand-sub">{{ model }}</span>
+			</div>
+		</div>
+
+		{% if (fuser): %}
+		<div class="alert-message error" role="alert">
+			{{ _('Invalid username and/or password! Please try again.') }}
+		</div>
+		{% endif %}
+
+		<div class="fl-login-field">
+			<label for="luci_username">{{ _('Username') }}</label>
+			<input id="luci_username" type="text" name="luci_username" value="{{ entityencode(duser, true) }}" autocomplete="username">
+		</div>
+
+		<div class="fl-login-field">
+			<label for="luci_password">{{ _('Password') }}</label>
+			<input id="luci_password" type="password" name="luci_password" autocomplete="current-password" autofocus>
+		</div>
+
+		<button type="submit" class="btn primary">{{ _('Log in') }}</button>
+	</form>
+</body>
+</html>

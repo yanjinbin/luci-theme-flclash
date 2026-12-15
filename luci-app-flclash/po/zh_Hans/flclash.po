@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "Dashboard"
+msgstr "实时面板"
+
+msgid "Uplink"
+msgstr "外网链路"
+
+msgid "CPU"
+msgstr "处理器"
+
+msgid "Memory"
+msgstr "内存"
+
+msgid "Thermal"
+msgstr "温度"
+
+msgid "Storage"
+msgstr "存储空间"
+
+msgid "Wireless"
+msgstr "无线网络"
+
+msgid "Live Throughput"
+msgstr "实时吞吐"
+
+msgid "Network Topology"
+msgstr "网络拓扑路径"
+
+msgid "Ports & Services"
+msgstr "端口与服务"
+
+msgid "Connected Clients"
+msgstr "在线终端"
+
+msgid "Customize Layout"
+msgstr "自定义布局"

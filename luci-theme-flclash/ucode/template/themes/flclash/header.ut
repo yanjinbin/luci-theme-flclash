@@ -1,0 +1,112 @@
+{%
+	import { getuid, getspnam } from 'luci.core';
+
+	const boardinfo = ubus.call('system', 'board');
+	const hostname = striptags(boardinfo?.hostname ?? 'ImmortalWrt');
+	const model = striptags(boardinfo?.model ?? 'OpenWrt');
+
+	http.prepare_content('text/html; charset=UTF-8');
+-%}
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="color-scheme" content="light dark">
+	<script>
+		(function(){try{var s=localStorage.getItem('flclash.colorScheme');if(s==='light'||s==='dark'){document.querySelector('meta[name="color-scheme"]').content=s;}var a=localStorage.getItem('flclash.accent');if(a){document.documentElement.dataset.accent=a;}var n=localStorage.getItem('flclash.navMode');if(n==='compact'){document.documentElement.dataset.nav='compact';}}catch(e){}})();
+	</script>
+	<title>{{ hostname }}{{ node?.title ? ` - ${striptags(node.title)}` : '' }} - LuCI</title>
+	<link rel="icon" href="{{ media }}/logo.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="{{ media }}/cascade.css?v=0.1.0">
+	{% if (node?.css): %}
+	<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
+	{% endif %}
+	{% if (css): %}
+	<style title="text/css">{{ css }}</style>
+	{% endif %}
+	<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
+	<script src="{{ resource }}/cbi.js"></script>
+	<script src="{{ media }}/flclash-theme.js?v=0.1.0" defer></script>
+</head>
+<body class="lang_{{ dispatcher.lang }} {{ entityencode(striptags(node?.title ?? ''), true) }}">
+	<div class="fl-backdrop" id="fl-backdrop" hidden></div>
+
+	<div class="fl-shell">
+		<aside class="fl-sidebar" aria-label="{{ _('Navigation') }}">
+			<a class="fl-brand" href="{{ dispatcher.build_url('admin/flclash') }}">
+				<span class="fl-brand-badge" aria-hidden="true">
+					<svg viewBox="0 0 240 240" fill="none">
+						<g stroke="currentColor" stroke-width="44" stroke-linecap="round">
+							<line x1="60" y1="101" x2="180" y2="32"/>
+							<line x1="91" y1="154" x2="151" y2="120"/>
+						</g>
+						<circle cx="121" cy="208" r="23" fill="currentColor"/>
+					</svg>
+				</span>
+				<span class="fl-brand-meta">
+					<span class="fl-brand-name">{{ hostname }}</span>
+					<span class="fl-brand-sub">{{ model }}</span>
+				</span>
+			</a>
+
+			<nav class="fl-nav" id="mainmenu" aria-label="{{ _('Main Menu') }}"></nav>
+
+			<div class="fl-sidebar-foot">
+				<div class="fl-segs" role="group" aria-label="{{ _('Sidebar Density') }}">
+					<button type="button" class="fl-seg" data-fl-nav="full" aria-pressed="true">{{ _('Pro') }}</button>
+					<button type="button" class="fl-seg" data-fl-nav="compact" aria-pressed="false">{{ _('Compact') }}</button>
+				</div>
+			</div>
+		</aside>
+
+		<div class="fl-main-col">
+			<header class="fl-topbar">
+				<div class="fl-topbar-left">
+					<button type="button" class="fl-icon-btn fl-menu-btn" id="fl-menu-btn" aria-label="{{ _('Toggle navigation') }}">☰</button>
+					<h1 class="fl-page-title">{{ node?.title ? striptags(node.title) : hostname }}</h1>
+				</div>
+
+				<div class="fl-topbar-right">
+					<div id="indicators"></div>
+					<button type="button" class="fl-icon-btn" data-fl-open-cmd aria-label="{{ _('Command Palette') }}">
+						<span>{{ _('Search') }}</span>
+						<span class="fl-kbd">⌘K</span>
+					</button>
+					<button type="button" class="fl-icon-btn" id="fl-appearance-btn" aria-expanded="false" aria-controls="fl-appearance-popover">
+						{{ _('Theme') }}
+					</button>
+				</div>
+			</header>
+
+			<div class="fl-popover" id="fl-appearance-popover" hidden>
+				<div>
+					<p class="fl-popover-title">{{ _('Color Scheme') }}</p>
+					<div class="fl-segs" role="group" aria-label="{{ _('Color Scheme') }}">
+						<button type="button" class="fl-seg" data-fl-scheme="light dark" data-fl-system-label="{{ _('System') }}" aria-pressed="true">{{ _('System') }}</button>
+						<button type="button" class="fl-seg" data-fl-scheme="light" aria-pressed="false">{{ _('Light') }}</button>
+						<button type="button" class="fl-seg" data-fl-scheme="dark" aria-pressed="false">{{ _('Dark') }}</button>
+					</div>
+				</div>
+				<div>
+					<p class="fl-popover-title">{{ _('FlClash Accent Seed') }}</p>
+					<div class="fl-swatches" data-fl-swatches role="group" aria-label="{{ _('Accent Color') }}"></div>
+				</div>
+			</div>
+
+			<dialog class="fl-cmd-dialog" id="fl-cmd-dialog" aria-label="{{ _('Command Palette') }}">
+				<div class="fl-cmd-head">
+					<input type="search" class="fl-cmd-input" id="fl-cmd-input" placeholder="{{ _('Jump to page or switch theme...') }}" autocomplete="off">
+					<span class="fl-kbd">ESC</span>
+				</div>
+				<div class="fl-cmd-list" id="fl-cmd-list" role="listbox"></div>
+			</dialog>
+
+			<main id="maincontent" class="fl-content">
+				<div id="tabmenu" style="display:none"></div>
+				<noscript>
+					<div class="alert-message warning">
+						<strong>{{ _('JavaScript required!') }}</strong>
+						{{ _('You must enable JavaScript in your browser or LuCI will not work properly.') }}
+					</div>
+				</noscript>

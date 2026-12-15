@@ -1,0 +1,59 @@
+name: Build and Release OpenWrt 25.12 APKs
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Resolve version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.version }}"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "PKG_VER=${TAG#v}" >> "$GITHUB_ENV"
+
+      - name: Build OpenWrt 25.12 APK packages
+        run: |
+          chmod +x scripts/build-apk.sh
+          mkdir -p dist
+          docker run --rm \
+            --user root \
+            -v "${{ github.workspace }}:/src" \
+            -w /src \
+            immortalwrt/imagebuilder:rockchip-armv8-openwrt-25.12.2 \
+            /bin/bash -c "./scripts/build-apk.sh '${{ env.PKG_VER }}' /home/build/immortalwrt/staging_dir/host/bin/apk /src/dist"
+          ls -lah dist/
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "luci-theme-flclash ${{ env.RELEASE_TAG }}"
+          generate_release_notes: true
+          files: |
+            dist/luci-theme-flclash-*.apk
+            dist/luci-app-flclash-*.apk
+            dist/SHA256SUMS
+          token: ${{ secrets.GITHUB_TOKEN }}
