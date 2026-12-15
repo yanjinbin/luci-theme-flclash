@@ -60,9 +60,12 @@ return baseclass.extend({
 		if (!container) return;
 		container.textContent = '';
 
-		var children = ui.menu.getChildren(tree);
-		var activeTop = L.env.dispatchpath[0];
-		var activeSub = L.env.dispatchpath[1];
+		// LuCI 25.12 ui.menu.load() returns root -> { admin: { children: { flclash, status, ... } } }.
+		var rootName = (L.env.dispatchpath && L.env.dispatchpath[0]) || 'admin';
+		var rootNode = (tree && tree.children && tree.children[rootName]) || tree;
+		var children = ui.menu.getChildren(rootNode);
+		var activeTop = L.env.dispatchpath[1];
+		var activeSub = L.env.dispatchpath[2];
 
 		for (var i = 0; i < children.length; i++) {
 			var top = children[i];
@@ -78,7 +81,7 @@ return baseclass.extend({
 			if (subs.length === 0) {
 				group.appendChild(E('a', {
 					'class': 'fl-nav-item' + (isTopActive ? ' active' : ''),
-					'href': L.url(top.name),
+					'href': L.url(rootName, top.name),
 					'title': _(top.title),
 					'data-section': _('Top'),
 					'aria-current': isTopActive ? 'page' : null
@@ -114,7 +117,7 @@ return baseclass.extend({
 					var sub = subs[j];
 					var isSubActive = isTopActive && (sub.name === activeSub);
 					subList.appendChild(E('a', {
-						'href': L.url(top.name, sub.name),
+						'href': L.url(rootName, top.name, sub.name),
 						'class': isSubActive ? 'active' : null,
 						'data-section': _(top.title),
 						'aria-current': isSubActive ? 'page' : null
