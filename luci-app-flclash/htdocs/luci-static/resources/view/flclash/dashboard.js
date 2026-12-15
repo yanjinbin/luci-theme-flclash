@@ -171,7 +171,7 @@ function saveJSON(key, val) {
 }
 
 function ensureCss() {
-	var ver = '0.2.1';
+	var ver = '0.3.3';
 	var existing = document.getElementById('flclash-dashboard-css');
 	var targetHref = L.resource('flclash/dashboard.css') + '?v=' + ver;
 	if (existing) {
@@ -1100,14 +1100,18 @@ return view.extend({
 		var rows = filtered.map(function(c) {
 			var customAlias = self.state.aliases[c.mac];
 			var displayName = customAlias || c.hostname || ('终端 ' + (c.ip ? c.ip.split('.').pop() : c.mac.slice(-5)));
-			var subNote = c.vendor || (customAlias || c.hostname ? '' : '未上报主机名 · 点击可命名');
+			var subNote = c.vendor || (customAlias ? (c.hostname && c.hostname !== customAlias ? ('原名 ' + c.hostname) : '') : (c.hostname ? '' : '未上报主机名 · 点击可命名'));
 			var stateLabel = c.active ? '活跃' : '已连接';
 			var stateCls = c.active ? 'fl-pill-ok' : 'fl-pill';
 			var extraCol = hasAnyTraffic
 				? ('↓ ' + fmtRate(c.rxRate) + ' / ↑ ' + fmtRate(c.txRate))
 				: (c.expires != null ? ('租约剩 ' + fmtLeaseRemaining(c.expires)) : '静态 / ARP');
 
-			var btnChildren = [ E('span', {}, [ displayName ]) ];
+			var nameRowChildren = [ E('span', { 'class': 'fl-client-name-text' }, [ displayName ]) ];
+			if (customAlias) {
+				nameRowChildren.push(E('span', { 'class': 'fl-alias-tag' }, [ '别名' ]));
+			}
+			var btnChildren = [ E('span', { 'class': 'fl-client-name-row' }, nameRowChildren) ];
 			if (subNote) {
 				btnChildren.push(E('span', { 'class': 'fl-client-vendor' }, [ subNote ]));
 			}
