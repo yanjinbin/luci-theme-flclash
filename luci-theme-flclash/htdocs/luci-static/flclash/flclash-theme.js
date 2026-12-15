@@ -108,6 +108,17 @@
     document.querySelectorAll('[data-fl-nav]').forEach(function (btn) {
       btn.setAttribute('aria-pressed', String(btn.dataset.flNav === currentNav));
     });
+
+    var quickScheme = document.getElementById('fl-quick-scheme');
+    if (quickScheme) {
+      var isDark = currentScheme === 'dark' || (currentScheme === 'light dark' && osDark);
+      quickScheme.setAttribute('data-dark', String(isDark));
+    }
+
+    var railToggle = document.getElementById('fl-rail-toggle');
+    if (railToggle) {
+      railToggle.setAttribute('aria-pressed', String(currentNav === 'compact'));
+    }
   }
 
   function initCommandPalette() {
@@ -256,6 +267,23 @@
         applyNavMode(btn.dataset.flNav, true);
       });
     });
+
+    var railToggle = document.getElementById('fl-rail-toggle');
+    if (railToggle) {
+      railToggle.addEventListener('click', function () {
+        applyNavMode(document.documentElement.dataset.nav === 'compact' ? 'full' : 'compact', true);
+      });
+    }
+
+    var quickScheme = document.getElementById('fl-quick-scheme');
+    if (quickScheme) {
+      quickScheme.addEventListener('click', function () {
+        var cur = getMetaScheme().content || 'light dark';
+        var osDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = cur === 'dark' || (cur === 'light dark' && osDark);
+        applyScheme(isDark ? 'light' : 'dark', true);
+      });
+    }
 
     // Appearance popover toggle
     var popBtn = document.getElementById('fl-appearance-btn');

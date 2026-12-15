@@ -13,13 +13,16 @@ return baseclass.extend({
 
 	iconFor: function(name) {
 		var map = {
-			flclash: 'M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z',
-			status: 'M3 13h4l2.5-7 4 14 2.5-7H21',
+			flclash: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+			dashboard: 'M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z',
+			status: 'M3 12h4l2.5-7 5 14 2.5-7H21',
 			system: 'M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7Zm7.4-2.5a7.7 7.7 0 0 0 0-2l2-1.5-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.3 2.6a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.5a7.7 7.7 0 0 0 0 2l-2 1.5 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.3-2.6a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4-2-1.5Z',
-			services: 'M4 6h16M4 12h16M4 18h10',
+			services: 'M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h6v6h-6v-6Z',
 			network: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-9 9h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
+			statistics: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
 			vpn: 'M12 3 4 7v5c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V7l-8-4Z',
-			nas: 'M4 5h16v6H4V5Zm0 8h16v6H4v-6Z'
+			nas: 'M4 5h16v6H4V5Zm0 8h16v6H4v-6Z',
+			docker: 'M4 13h16v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-4Zm3-4h3v3H7V9Zm4 0h3v3h-3V9Zm4 0h3v3h-3V9Z'
 		};
 		var d = map[name] || 'M5 12h14M12 5v14';
 		var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -63,6 +66,7 @@ return baseclass.extend({
 
 		for (var i = 0; i < children.length; i++) {
 			var top = children[i];
+			if (top.name === 'logout') continue;
 			var subs = ui.menu.getChildren(top);
 			var isTopActive = (top.name === activeTop);
 
@@ -75,6 +79,7 @@ return baseclass.extend({
 				group.appendChild(E('a', {
 					'class': 'fl-nav-item' + (isTopActive ? ' active' : ''),
 					'href': L.url(top.name),
+					'title': _(top.title),
 					'data-section': _('Top'),
 					'aria-current': isTopActive ? 'page' : null
 				}, [
@@ -85,8 +90,14 @@ return baseclass.extend({
 				var toggleBtn = E('button', {
 					'type': 'button',
 					'class': 'fl-nav-item' + (isTopActive ? ' active' : ''),
+					'title': _(top.title),
 					'click': function(grp) {
 						return function() {
+							if (document.documentElement.dataset.nav === 'compact' && window.FlClashTheme) {
+								window.FlClashTheme.applyNavMode('full', true);
+								grp.setAttribute('data-open', 'true');
+								return;
+							}
 							var next = grp.getAttribute('data-open') !== 'true';
 							grp.setAttribute('data-open', next ? 'true' : 'false');
 						};
