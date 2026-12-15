@@ -408,9 +408,10 @@
   position: absolute;
   top: calc(100% + 8px);
   inset-inline-start: 0;
-  min-width: 248px;
-  max-width: 310px;
-  padding: 11px 13px;
+  width: max-content;
+  min-width: 260px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 11px 14px;
   border-radius: 14px;
   background: var(--d-card);
   color: var(--d-ink);
@@ -453,6 +454,7 @@
   font-family: var(--mono, monospace);
   font-weight: 600;
   text-align: end;
+  white-space: nowrap;
 }
 
 .fl-tile-top {

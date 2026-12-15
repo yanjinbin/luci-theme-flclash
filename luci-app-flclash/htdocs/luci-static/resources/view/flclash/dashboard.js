@@ -171,7 +171,7 @@ function saveJSON(key, val) {
 }
 
 function ensureCss() {
-	var ver = '0.1.15';
+	var ver = '0.2.1';
 	var existing = document.getElementById('flclash-dashboard-css');
 	var targetHref = L.resource('flclash/dashboard.css') + '?v=' + ver;
 	if (existing) {
