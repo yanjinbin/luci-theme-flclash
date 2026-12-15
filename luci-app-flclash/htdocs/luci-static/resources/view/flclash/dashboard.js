@@ -171,7 +171,7 @@ function saveJSON(key, val) {
 }
 
 function ensureCss() {
-	var ver = '0.3.3';
+	var ver = '0.3.4';
 	var existing = document.getElementById('flclash-dashboard-css');
 	var targetHref = L.resource('flclash/dashboard.css') + '?v=' + ver;
 	if (existing) {
@@ -320,6 +320,12 @@ return view.extend({
 			lanIp: (lan['ipv4-address'] && lan['ipv4-address'][0] && lan['ipv4-address'][0].address) || '192.168.1.1',
 			wanIp: (wan['ipv4-address'] && wan['ipv4-address'][0] && wan['ipv4-address'][0].address) || '—',
 			wanIp6: (wan6['ipv6-address'] && wan6['ipv6-address'][0] && wan6['ipv6-address'][0].address) || '',
+			wanIp6Mask: (wan6['ipv6-address'] && wan6['ipv6-address'][0] && wan6['ipv6-address'][0].mask) || '',
+			wanIp6Prefix: (wan6['ipv6-prefix'] && wan6['ipv6-prefix'][0] && wan6['ipv6-prefix'][0].address)
+				? (wan6['ipv6-prefix'][0].address + '/' + (wan6['ipv6-prefix'][0].mask || '64'))
+				: '',
+			wanIp6Dns: (wan6['dns-server'] && wan6['dns-server'][0]) || '',
+			wan6Dev: wan6.l3_device || wan6.interface || '',
 			wanDns: (wan['dns-server'] && wan['dns-server'][0]) || '—',
 			releaseVer: releaseVer,
 			offloadLabel: offloadLabel,
@@ -708,9 +714,31 @@ return view.extend({
 					]),
 					E('div', { 'class': 'fl-hero-foot' }, [
 						E('span', { 'class': 'mono' }, [ 'DNS ' + m.wanDns + ' · ImmortalWrt ' + m.releaseVer ]),
-						E('span', { 'class': 'fl-pill ' + (m.wanIp6 ? 'fl-pill-primary' : '') }, [
-							m.wanIp6 ? 'IPv6 已连通' : '纯 IPv4'
-						])
+						m.wanIp6 ? E('span', { 'class': 'fl-tip-host', 'tabindex': '0' }, [
+							E('span', { 'class': 'fl-pill fl-pill-primary' }, [ 'IPv6 已连通' ]),
+							E('div', { 'class': 'fl-tip fl-tip-end', 'role': 'tooltip' }, [
+								E('div', { 'class': 'fl-tip-title' }, [ '外网 IPv6 详情' ]),
+								E('div', { 'class': 'fl-tip-row' }, [
+									E('span', { 'class': 'fl-tip-k' }, [ 'IPv6 地址' ]),
+									E('span', { 'class': 'fl-tip-v' }, [ m.wanIp6 + (m.wanIp6Mask ? '/' + m.wanIp6Mask : '') ])
+								])
+							].concat(m.wanIp6Prefix ? [
+								E('div', { 'class': 'fl-tip-row' }, [
+									E('span', { 'class': 'fl-tip-k' }, [ '委托前缀 (PD)' ]),
+									E('span', { 'class': 'fl-tip-v' }, [ m.wanIp6Prefix ])
+								])
+							] : []).concat(m.wanIp6Dns ? [
+								E('div', { 'class': 'fl-tip-row' }, [
+									E('span', { 'class': 'fl-tip-k' }, [ 'IPv6 DNS' ]),
+									E('span', { 'class': 'fl-tip-v' }, [ m.wanIp6Dns ])
+								])
+							] : []).concat(m.wan6Dev ? [
+								E('div', { 'class': 'fl-tip-row' }, [
+									E('span', { 'class': 'fl-tip-k' }, [ '外网接口' ]),
+									E('span', { 'class': 'fl-tip-v' }, [ m.wan6Dev ])
+								])
+							] : []))
+						]) : E('span', { 'class': 'fl-pill' }, [ '纯 IPv4' ])
 					])
 				]),
 				E('div', { 'class': 'fl-health-grid' }, tiles.map(function(t) {

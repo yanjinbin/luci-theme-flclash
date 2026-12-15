@@ -286,7 +286,7 @@
 
 .fl-hero-panel {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   padding: 16px 18px;
   border-radius: 16px;
   background:
@@ -427,8 +427,20 @@
   inset-inline-end: 0;
 }
 .fl-tile:hover .fl-tip,
-.fl-tile:focus-within .fl-tip {
+.fl-tile:focus-within .fl-tip,
+.fl-tip-host:hover .fl-tip,
+.fl-tip-host:focus-within .fl-tip {
   display: block;
+}
+.fl-tip-host {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: default;
+}
+.fl-tip.fl-tip-end {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
 }
 .fl-tip-title {
   font-weight: 700;
