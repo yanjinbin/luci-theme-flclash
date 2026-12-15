@@ -1,10 +1,10 @@
 # luci-theme-flclash & luci-app-flclash
 
-### 暗色模式（R5C 实机）
+### 暗色模式
 
 ![FlClash Dashboard Dark Preview](docs/preview-dark.png)
 
-### 浅色模式（R5C 实机）
+### 浅色模式
 
 ![FlClash Dashboard Light Preview](docs/preview-light.png)
 
