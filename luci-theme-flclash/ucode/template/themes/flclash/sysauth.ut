@@ -1,7 +1,21 @@
 {%
-	const boardinfo = ubus.call('system', 'board');
-	const hostname = striptags(boardinfo?.hostname ?? 'ImmortalWrt');
-	const model = striptags(boardinfo?.model ?? 'OpenWrt');
+	import * as fs from 'fs';
+
+	const boardinfo = ubus.call('system', 'board') ?? {};
+	const hostname = striptags(boardinfo.hostname ?? 'ImmortalWrt');
+	const model = striptags(boardinfo.model ?? 'OpenWrt');
+
+	// Local custom wallpaper pool (/www/luci-static/flclash/background/*)
+	let wallpapers = [];
+	const bg_dir = '/www' + media + '/background';
+	if (fs.access(bg_dir)) {
+		for (let f in (fs.lsdir(bg_dir) ?? [])) {
+			if (match(lc(f), /\.(jpg|jpeg|png|webp)$/))
+				push(wallpapers, media + '/background/' + f);
+		}
+	}
+	const wallpapers_json = replace(sprintf('%J', wallpapers), /</g, '\\u003c');
+
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
 <!DOCTYPE html>
@@ -11,47 +25,162 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<meta name="color-scheme" content="light dark">
 	<script>
-		(function(){try{var s=localStorage.getItem('flclash.colorScheme');if(s==='light'||s==='dark'){document.querySelector('meta[name="color-scheme"]').content=s;}var a=localStorage.getItem('flclash.accent');if(a){document.documentElement.dataset.accent=a;}}catch(e){}})();
+		(function(){try{var s=localStorage.getItem('flclash.colorScheme');if(s==='light'||s==='dark'){document.querySelector('meta[name="color-scheme"]').content=s;}}catch(e){}})();
 	</script>
-	<title>{{ hostname }} - {{ _('Authorization Required') }}</title>
+	<title>{{ hostname }} - 登录</title>
 	<link rel="icon" href="{{ media }}/logo.svg" type="image/svg+xml">
-	<link rel="stylesheet" href="{{ media }}/cascade.css?v=0.1.0">
+	<link rel="stylesheet" href="{{ media }}/login.css?v=0.3.0">
 </head>
-<body class="fl-login-page">
-	<form class="fl-login-card" method="post" action="{{ http.getenv('REQUEST_URI') }}">
-		<div class="fl-login-head">
-			<span class="fl-brand-badge" aria-hidden="true">
-				<svg viewBox="0 0 240 240" fill="none">
-					<g stroke="currentColor" stroke-width="44" stroke-linecap="round">
-						<line x1="60" y1="101" x2="180" y2="32"/>
-						<line x1="91" y1="154" x2="151" y2="120"/>
-					</g>
-					<circle cx="121" cy="208" r="23" fill="currentColor"/>
-				</svg>
-			</span>
-			<div class="fl-brand-meta">
-				<span class="fl-brand-name">{{ hostname }}</span>
-				<span class="fl-brand-sub">{{ model }}</span>
+<body class="fl-login-body" data-grad="0">
+	<div class="fl-login-bg" aria-hidden="true">
+		<div class="fl-login-gradient"></div>
+		<div class="fl-login-orb o1"></div>
+		<div class="fl-login-orb o2"></div>
+		<div id="fl-photo-a" class="fl-login-photo"></div>
+		<div id="fl-photo-b" class="fl-login-photo"></div>
+		<div class="fl-login-scrim"></div>
+	</div>
+
+	<main class="fl-login-stage">
+		<form class="fl-glass-card" method="post" action="{{ http.getenv('REQUEST_URI') }}">
+			<header class="fl-login-head">
+				<div class="fl-login-brand">
+					<div class="fl-login-wordmark">
+						<span class="fl-login-glyph" aria-hidden="true">
+							<svg viewBox="0 0 240 240" fill="none">
+								<g stroke="currentColor" stroke-width="44" stroke-linecap="round">
+									<line x1="60" y1="101" x2="180" y2="32"/>
+									<line x1="91" y1="154" x2="151" y2="120"/>
+								</g>
+								<circle cx="121" cy="208" r="23" fill="currentColor"/>
+							</svg>
+						</span>
+						<span class="fl-login-title">{{ hostname }}</span>
+					</div>
+					<div class="fl-login-model">{{ model }}</div>
+				</div>
+
+				<div class="fl-mode-pill" role="group" aria-label="深浅模式切换">
+					<button type="button" class="fl-mode-btn" data-scheme="light" aria-label="浅色模式" title="浅色模式">
+						<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+					</button>
+					<button type="button" class="fl-mode-btn" data-scheme="dark" aria-label="深色模式" title="深色模式">
+						<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+					</button>
+				</div>
+			</header>
+
+			{% if (fuser): %}
+			<div class="fl-login-err" role="alert">
+				用户名或密码错误，请重试。
 			</div>
-		</div>
+			{% endif %}
 
-		{% if (fuser): %}
-		<div class="alert-message error" role="alert">
-			{{ _('Invalid username and/or password! Please try again.') }}
-		</div>
-		{% endif %}
+			<div class="fl-field">
+				<label for="luci_username">用户名</label>
+				<div class="fl-input-wrap">
+					<span class="fl-input-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+					</span>
+					<input id="luci_username" type="text" name="luci_username" value="{{ entityencode(duser, true) }}" autocomplete="username" placeholder="root">
+				</div>
+			</div>
 
-		<div class="fl-login-field">
-			<label for="luci_username">{{ _('Username') }}</label>
-			<input id="luci_username" type="text" name="luci_username" value="{{ entityencode(duser, true) }}" autocomplete="username">
-		</div>
+			<div class="fl-field">
+				<label for="luci_password">密码</label>
+				<div class="fl-input-wrap">
+					<span class="fl-input-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+					</span>
+					<input id="luci_password" type="password" name="luci_password" autocomplete="current-password" placeholder="请输入管理密码" autofocus>
+					<button type="button" class="fl-eye-btn" id="fl-eye-btn" aria-label="显示或隐藏密码">
+						<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+					</button>
+				</div>
+			</div>
 
-		<div class="fl-login-field">
-			<label for="luci_password">{{ _('Password') }}</label>
-			<input id="luci_password" type="password" name="luci_password" autocomplete="current-password" autofocus>
-		</div>
+			<button type="submit" class="fl-submit-btn">登录 →</button>
+		</form>
+	</main>
 
-		<button type="submit" class="btn primary">{{ _('Log in') }}</button>
-	</form>
+	<div class="fl-login-credit">Powered by LuCI · luci-theme-flclash</div>
+	<button type="button" class="fl-bg-switch" id="fl-bg-switch" title="切换登录背景">↻ 换一张</button>
+
+	<script>
+		(function () {
+			var SCHEME_KEY = 'flclash.colorScheme';
+			var meta = document.querySelector('meta[name="color-scheme"]');
+			var modeBtns = document.querySelectorAll('.fl-mode-btn');
+
+			function syncMode() {
+				var cur = meta.content;
+				var dark = cur === 'dark' || (cur === 'light dark' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+				modeBtns.forEach(function (b) {
+					b.setAttribute('aria-pressed', String((b.dataset.scheme === 'dark') === dark));
+				});
+			}
+
+			modeBtns.forEach(function (b) {
+				b.addEventListener('click', function () {
+					meta.content = b.dataset.scheme;
+					try { localStorage.setItem(SCHEME_KEY, b.dataset.scheme); } catch (e) {}
+					syncMode();
+				});
+			});
+			syncMode();
+
+			// Show/hide password toggle
+			var pwd = document.getElementById('luci_password');
+			var eye = document.getElementById('fl-eye-btn');
+			if (pwd && eye) {
+				eye.addEventListener('click', function () {
+					pwd.type = pwd.type === 'password' ? 'text' : 'password';
+					pwd.focus();
+				});
+			}
+
+			// Wallpaper & ambient gradient switcher
+			var localWallpapers = {{ wallpapers_json }};
+			var bingSeeds = [
+				'https://bing.biturl.top/?resolution=1920&format=image&index=0&mkt=zh-CN',
+				'https://bing.biturl.top/?resolution=1920&format=image&index=1&mkt=zh-CN',
+				'https://bing.biturl.top/?resolution=1920&format=image&index=2&mkt=zh-CN',
+				'https://bing.biturl.top/?resolution=1920&format=image&index=3&mkt=zh-CN'
+			];
+			var pool = localWallpapers.length ? localWallpapers : bingSeeds;
+			var layerA = document.getElementById('fl-photo-a');
+			var layerB = document.getElementById('fl-photo-b');
+			var activeLayer = 0;
+			var idx = 0;
+			var gradIdx = 0;
+
+			function showPhoto(i) {
+				var url = pool[i % pool.length];
+				var img = new Image();
+				var done = false;
+				var t = setTimeout(function () { done = true; }, 4000);
+				img.onload = function () {
+					if (done) return;
+					done = true;
+					clearTimeout(t);
+					var next = activeLayer === 0 ? layerA : layerB;
+					var prev = activeLayer === 0 ? layerB : layerA;
+					activeLayer = 1 - activeLayer;
+					next.style.backgroundImage = 'url("' + url + '")';
+					next.classList.add('is-visible');
+					prev.classList.remove('is-visible');
+				};
+				img.src = url;
+			}
+
+			showPhoto(0);
+			document.getElementById('fl-bg-switch').addEventListener('click', function () {
+				idx = (idx + 1) % pool.length;
+				gradIdx = (gradIdx + 1) % 5;
+				document.body.dataset.grad = String(gradIdx);
+				showPhoto(idx);
+			});
+		})();
+	</script>
 </body>
 </html>
