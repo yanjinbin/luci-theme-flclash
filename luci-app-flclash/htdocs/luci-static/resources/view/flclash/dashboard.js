@@ -718,22 +718,37 @@ return view.extend({
 								fmtUptimeDays(m.uptime) + ' · ' + ((summary.board && summary.board.model) || 'NanoPi R5C')
 							])
 						]),
-						E('span', {
-							'class': 'fl-pill ' + statusCls,
-							'style': (m.wan.up && m.publicIpv4) ? 'cursor:pointer' : '',
-							'title': m.wan.up
-								? (m.publicIpv4 && m.publicIpv4 !== m.wanIp
-									? ('公网 IPv4: ' + m.publicIpv4 + ' · WAN 口 (NAT): ' + m.wanIp + '（点击复制公网 IP）')
-									: ('WAN IP: ' + m.wanIp))
-								: '外网离线',
-							'click': function() {
-								if (m.wan.up && m.publicIpv4 && navigator.clipboard) {
-									navigator.clipboard.writeText(m.publicIpv4).catch(function() {});
+						m.wan.up ? E('span', { 'class': 'fl-tip-host', 'tabindex': '0' }, [
+							E('span', {
+								'class': 'fl-pill ' + statusCls,
+								'style': m.publicIpv4 ? 'cursor:pointer' : '',
+								'click': function() {
+									if (m.publicIpv4 && navigator.clipboard) {
+										navigator.clipboard.writeText(m.publicIpv4).catch(function() {});
+									}
 								}
-							}
-						}, [
-							m.wan.up ? '联网正常 · ' + (m.publicIpv4 || m.wanIp) : '外网离线'
-						])
+							}, [
+								'联网正常 · ' + (m.publicIpv4 || m.wanIp)
+							]),
+							E('div', { 'class': 'fl-tip fl-tip-end', 'role': 'tooltip' }, [
+								E('div', { 'class': 'fl-tip-title' }, [ '外网 IPv4 详情' ])
+							].concat(m.publicIpv4 ? [
+								E('div', { 'class': 'fl-tip-row' }, [
+									E('span', { 'class': 'fl-tip-k' }, [ '公网 IPv4' ]),
+									E('span', { 'class': 'fl-tip-v' }, [ m.publicIpv4 ])
+								])
+							] : []).concat([
+								E('div', { 'class': 'fl-tip-row' }, [
+									E('span', { 'class': 'fl-tip-k' }, [ m.publicIpv4 && m.publicIpv4 !== m.wanIp ? 'WAN 口 (NAT)' : 'WAN IPv4' ]),
+									E('span', { 'class': 'fl-tip-v' }, [ m.wanIp ])
+								])
+							]).concat(m.wanDev ? [
+								E('div', { 'class': 'fl-tip-row' }, [
+									E('span', { 'class': 'fl-tip-k' }, [ '外网接口' ]),
+									E('span', { 'class': 'fl-tip-v' }, [ m.wanDev ])
+								])
+							] : []))
+						]) : E('span', { 'class': 'fl-pill ' + statusCls }, [ '外网离线' ])
 					]),
 					E('div', { 'class': 'fl-hero-speeds' }, [
 						E('div', { 'class': 'fl-speed-box' }, [
