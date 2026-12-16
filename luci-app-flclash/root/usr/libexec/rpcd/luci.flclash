@@ -251,6 +251,29 @@ function readNeighbors() {
 	return out;
 }
 
+function readPublicIPv4() {
+	let cachePath = '/tmp/flclash-public-ipv4.json';
+	let now = time();
+	let cached = null;
+	let raw = readfile(cachePath);
+	if (raw) {
+		try { cached = json(raw); } catch (_) { cached = null; }
+	}
+	if (cached && cached.ip && cached.ts && (now - cached.ts) < 120)
+		return cached.ip;
+	let ip = '';
+	let p = popen('curl -4 -fsS --max-time 2 https://ip.3322.net 2>/dev/null || curl -4 -fsS --max-time 2 https://myip.ipip.net/s 2>/dev/null', 'r');
+	if (p) {
+		ip = trim(p.read('all'));
+		p.close();
+	}
+	if (!match(ip, /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/))
+		ip = (cached && cached.ip) ? cached.ip : '';
+	if (ip)
+		writefile(cachePath, sprintf('%J\n', { ip: ip, ts: now }));
+	return ip;
+}
+
 const methods = {
 	summary: {
 		call: function() {
@@ -274,6 +297,7 @@ const methods = {
 				conntrack: readConntrack(),
 				hardware: readHardware(),
 				offload: offload,
+				public_ipv4: readPublicIPv4(),
 				netdev: readNetDev(),
 				interfaces: (ifaces && ifaces.interface) ? ifaces.interface : [],
 				devices: devs || {}

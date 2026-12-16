@@ -344,6 +344,7 @@ return view.extend({
 			wanGw: wanGw,
 			lanIp: (lan['ipv4-address'] && lan['ipv4-address'][0] && lan['ipv4-address'][0].address) || '192.168.1.1',
 			wanIp: (wan['ipv4-address'] && wan['ipv4-address'][0] && wan['ipv4-address'][0].address) || '—',
+			publicIpv4: summary.public_ipv4 || '',
 			wanIp6: (wan6['ipv6-address'] && wan6['ipv6-address'][0] && wan6['ipv6-address'][0].address) || '',
 			wanIp6Mask: (wan6['ipv6-address'] && wan6['ipv6-address'][0] && wan6['ipv6-address'][0].mask) || '',
 			wanIp6Prefix: (wan6['ipv6-prefix'] && wan6['ipv6-prefix'][0] && wan6['ipv6-prefix'][0].address)
@@ -717,8 +718,21 @@ return view.extend({
 								fmtUptimeDays(m.uptime) + ' · ' + ((summary.board && summary.board.model) || 'NanoPi R5C')
 							])
 						]),
-						E('span', { 'class': 'fl-pill ' + statusCls }, [
-							m.wan.up ? '联网正常 · ' + m.wanIp : '外网离线'
+						E('span', {
+							'class': 'fl-pill ' + statusCls,
+							'style': (m.wan.up && m.publicIpv4) ? 'cursor:pointer' : '',
+							'title': m.wan.up
+								? (m.publicIpv4 && m.publicIpv4 !== m.wanIp
+									? ('公网 IPv4: ' + m.publicIpv4 + ' · WAN 口 (NAT): ' + m.wanIp + '（点击复制公网 IP）')
+									: ('WAN IP: ' + m.wanIp))
+								: '外网离线',
+							'click': function() {
+								if (m.wan.up && m.publicIpv4 && navigator.clipboard) {
+									navigator.clipboard.writeText(m.publicIpv4).catch(function() {});
+								}
+							}
+						}, [
+							m.wan.up ? '联网正常 · ' + (m.publicIpv4 || m.wanIp) : '外网离线'
 						])
 					]),
 					E('div', { 'class': 'fl-hero-speeds' }, [
